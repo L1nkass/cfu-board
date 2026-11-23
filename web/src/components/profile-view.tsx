@@ -52,84 +52,114 @@ export function ProfileView({
   };
 
   return (
-    <main className="container relative z-10 mx-auto mt-10 mb-16 px-5">
-      <section className="rounded-[20px] bg-card p-6 shadow-[0_22px_27px_rgba(0,0,0,0.5)]">
-        <div className="flex flex-wrap items-center gap-5">
-          <Avatar className="h-20 w-20 border-4 border-[#272e3e]">
-            <AvatarImage src={profile.avatar_url || undefined} />
-            <AvatarFallback className="bg-[#272e3e] text-2xl">
-              {profile.username.slice(0, 1).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold">{profile.username}</h1>
-              {profile.is_verified && (
-                <Badge
-                  variant="outline"
-                  className="gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
-                >
-                  <BadgeCheck className="h-3.5 w-3.5" /> Подтверждён
-                </Badge>
+    <main className="account-profile-layout relative z-10">
+      <div className="account-profile-feed">
+        <section className="rounded-[20px] bg-card p-5 shadow-[0_22px_27px_rgba(0,0,0,0.5)]">
+          <div className="flex flex-wrap items-center gap-5">
+            <Avatar className="account-profile-avatar h-20 w-20 border-4 border-[#323b4f]">
+              <AvatarImage src={profile.avatar_url || undefined} />
+              <AvatarFallback className="bg-[#272e3e] text-2xl">
+                {profile.username.slice(0, 1).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-bold">{profile.username}</h1>
+                {profile.is_verified && (
+                  <Badge
+                    variant="outline"
+                    className="gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
+                  >
+                    <BadgeCheck className="h-3.5 w-3.5" /> Подтверждён
+                  </Badge>
+                )}
+                {profile.is_admin && (
+                  <Badge
+                    variant="outline"
+                    className="gap-1 border-[#ffe066]/50 text-[#ffe066]"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" /> Админ
+                  </Badge>
+                )}
+              </div>
+              {profile.email && (
+                <span className="text-sm text-muted-foreground">
+                  {profile.email}
+                </span>
               )}
-              {profile.is_admin && (
-                <Badge
-                  variant="outline"
-                  className="gap-1 border-[#ffe066]/50 text-[#ffe066]"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" /> Админ
-                </Badge>
-              )}
-            </div>
-            {profile.email && (
               <span className="text-sm text-muted-foreground">
-                {profile.email}
+                На сайте с {formatDate(profile.created_at)} · Публикаций:{" "}
+                {profile.posts_count}
               </span>
-            )}
-            <span className="text-sm text-muted-foreground">
-              На сайте с {formatDate(profile.created_at)} · Публикаций:{" "}
-              {profile.posts_count}
-            </span>
+            </div>
+          </div>
+
+          {isOwn && !profile.is_verified && (
+            <Alert className="mt-4 flex flex-wrap items-center gap-3 border-amber-500/30 bg-amber-500/10">
+              <AlertDescription className="flex flex-wrap items-center gap-3 text-amber-600 dark:text-amber-400">
+                Email не подтверждён — публиковать пока нельзя.
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={resend}
+                  className="border border-[#323b4f] bg-[#272e3e]"
+                >
+                  Отправить письмо ещё раз
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+        </section>
+
+        <section className="mt-8">
+          <h2 className="mb-4 text-lg font-semibold">Публикации</h2>
+          {isLoading ? (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="aspect-[4/3] rounded-[20px] bg-card" />
+              ))}
+            </div>
+          ) : !posts || posts.length === 0 ? (
+            <p className="py-8 text-center text-muted-foreground">
+              Публикаций пока нет.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {posts.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <aside className="account-profile-panel text-center" aria-label="Панель профиля">
+        <Avatar className="account-profile-avatar mx-auto h-[120px] w-[120px] border-4 border-[#323b4f]">
+          <AvatarImage src={profile.avatar_url || undefined} alt={profile.username} />
+          <AvatarFallback className="bg-[#272e3e] text-4xl">
+            {profile.username.slice(0, 1).toUpperCase()}
+          </AvatarFallback>
+        </Avatar>
+        <h2 className="mt-4 text-[clamp(2rem,2.3vw,2.8rem)] leading-tight font-bold">
+          {profile.username}
+        </h2>
+        <span className="mt-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+          {profile.is_verified ? "в сети" : "не подтверждён"}
+        </span>
+        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+          Публикаций: {profile.posts_count}
+        </p>
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#323b4f] pt-4">
+          <div>
+            <strong className="block">{profile.posts_count}</strong>
+            <span className="text-[9px] uppercase tracking-[0.12em] text-muted-foreground">публикации</span>
+          </div>
+          <div>
+            <strong className="block">{profile.is_verified ? "Да" : "Нет"}</strong>
+            <span className="text-[9px] uppercase tracking-[0.12em] text-muted-foreground">верификация</span>
           </div>
         </div>
-
-        {isOwn && !profile.is_verified && (
-          <Alert className="mt-4 flex flex-wrap items-center gap-3 border-amber-500/30 bg-amber-500/10">
-            <AlertDescription className="flex flex-wrap items-center gap-3 text-amber-600 dark:text-amber-400">
-              Email не подтверждён — публиковать пока нельзя.
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={resend}
-                className="border border-[#323b4f] bg-[#272e3e]"
-              >
-                Отправить письмо ещё раз
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
-      </section>
-
-      <section className="mt-8">
-        <h2 className="mb-4 text-lg font-semibold">Публикации</h2>
-        {isLoading ? (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="aspect-[4/3] rounded-[20px] bg-card" />
-            ))}
-          </div>
-        ) : !posts || posts.length === 0 ? (
-          <p className="py-8 text-center text-muted-foreground">
-            Публикаций пока нет.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {posts.map((post) => (
-              <PostCard key={post.id} post={post} />
-            ))}
-          </div>
-        )}
-      </section>
+      </aside>
     </main>
   );
 }

@@ -102,18 +102,17 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 flex h-[80px] w-full items-center justify-between border-b-4 border-[#272e3e] bg-card px-5 shadow-[0_22px_27px_rgba(0,0,0,0.5)]">
-      {/* Слева — тема и название (в макете тема стояла первой слева). */}
-      <div className="flex items-center gap-4">
+      {/* Луна слева, как в исходном макете. */}
+      <div className="flex items-center">
         <ThemeToggle />
-        <Link
-          href="/"
-          className="text-xl font-bold tracking-wide text-foreground transition-colors hover:text-[#ffe066]"
-        >
-          Микроволнивка
-        </Link>
       </div>
 
-      {/* Справа — навигация и профиль (в макете справа). */}
+      <Link href="/" className="site-logo" aria-label="Связь.КФУ — главная страница">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/logo.svg" alt="Связь.КФУ" />
+      </Link>
+
+      {/* Навигация и профиль справа. */}
       <div className="flex items-center gap-2">
         {navLink("/", "Лента")}
         {user?.is_admin && navLink("/admin", "Модерация")}

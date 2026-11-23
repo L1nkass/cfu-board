@@ -90,10 +90,23 @@
   --shadow-card: 0 22px 27px rgba(0, 0, 0, 0.5);
 }
 
+/* Ресурсы дизайна макета */
+@font-face {
+  font-family: "Garet";
+  src: url("/Garet.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    overflow-x: clip;
+  }
+
   body {
     @apply bg-background text-foreground;
     /* Клетчатый фон из исходного макета, фиксируется при прокрутке. */
@@ -102,5 +115,136 @@
       linear-gradient(90deg, var(--grid-line) 3px, transparent 1px);
     background-size: 25px 25px;
     background-attachment: fixed;
+    font-family: "Garet", sans-serif;
+  }
+}
+
+/* Навигация макета: логотип по центру, управляющие элементы по краям. */
+.site-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(220px, 26vw);
+  height: 58px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+}
+
+.site-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+  transition: transform .35s ease, filter .35s ease;
+}
+
+.site-logo:hover img {
+  transform: scale(1.04);
+  filter: brightness(0) invert(1) drop-shadow(0 0 7px rgba(255, 224, 102, .35));
+}
+
+/* Декоративный слой сохраняет позиции исходного макета и не мешает кликам. */
+.doodle {
+  max-width: 34vw;
+  max-height: 46vh;
+  object-fit: contain;
+  opacity: .9;
+}
+
+.account-doodles {
+  pointer-events: none;
+  position: fixed;
+  inset: 80px 0 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.account-doodles img {
+  position: absolute;
+}
+
+.account-doodles .doodle-web {
+  left: 8px;
+  top: 12px;
+  width: min(430px, 32vw);
+  opacity: .9;
+}
+
+.account-doodles .doodle-cat {
+  left: calc(65% - 240px);
+  bottom: 30px;
+  width: min(650px, 48vw);
+  opacity: .8;
+}
+
+/* Мобильно адаптивная шапка без наложения элементов. */
+@media (max-width: 860px) {
+  .site-logo {
+    left: 38%;
+    width: 150px;
+  }
+}
+
+@media (max-width: 640px) {
+  .site-logo {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: none;
+    width: 120px;
+  }
+
+  .site-logo img {
+    filter: brightness(0) invert(1);
+  }
+}
+
+/* Профиль — макет с двумя колонками для страницы аккаунта */
+.account-profile-layout {
+  min-height: calc(100vh - 80px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(25vw, 380px);
+  align-items: start;
+  padding: 18px 0 40px;
+}
+
+.account-profile-feed {
+  width: min(62vw, 760px);
+  max-width: calc(100% - 40px);
+  margin: 0 auto;
+}
+
+.account-profile-panel {
+  position: sticky;
+  top: 80px;
+  min-height: calc(100vh - 80px);
+  background: rgba(34, 38, 51, .98);
+  border-left: 4px solid #323b4f;
+  box-shadow: 0 22px 27px rgba(0, 0, 0, .5);
+  padding: 24px 22px;
+  box-sizing: border-box;
+}
+
+.account-profile-avatar {
+  box-shadow: inset 0 22px 27px rgba(0, 0, 0, .5);
+}
+
+@media (max-width: 900px) {
+  .account-profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .account-profile-panel {
+    position: relative;
+    top: auto;
+    grid-row: 1;
+    min-height: 220px;
+  }
+
+  .account-profile-feed {
+    width: calc(100% - 32px);
   }
 }

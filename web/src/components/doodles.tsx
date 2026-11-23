@@ -1,5 +1,23 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
 // Декоративные «каракули» по углам — слой из исходного макета (doodles-layer).
 export function Doodles() {
+  const pathname = usePathname();
+  const isAccount = pathname === "/profile";
+
+  if (isAccount) {
+    return (
+      <div aria-hidden className="account-doodles">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/Паутина.png" alt="" className="doodle-web" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/Кот.png" alt="" className="doodle-cat" />
+      </div>
+    );
+  }
+
   return (
     <div
       aria-hidden
