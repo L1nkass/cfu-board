@@ -1,11 +1,13 @@
+import { AddPostButton, EmptyFeedLink } from "@/components/add-post-button";
 import { PostGrid } from "@/components/post-grid";
-import { AddPostButton } from "@/components/add-post-button";
 
 export default function HomePage() {
   return (
-    <main className="container">
-      <AddPostButton animate />
-      <PostGrid />
+    <main className="container relative z-10 mx-auto mt-10 mb-16 px-5">
+      <AddPostButton />
+      <section className="mt-6">
+        <PostGrid emptyHint={<EmptyFeedLink />} />
+      </section>
     </main>
   );
 }

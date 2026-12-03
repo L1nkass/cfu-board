@@ -1,36 +1,36 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { ProfileView } from "@/components/profile-view";
-import { useAuth } from "@/lib/auth";
 import { fetchUser, qk } from "@/lib/queries";
 
 export default function UserPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
-  const { user } = useAuth();
-  const query = useQuery({
+
+  const { data: profile, isLoading, isError } = useQuery({
     queryKey: qk.user(id),
     queryFn: () => fetchUser(id),
-    enabled: Number.isInteger(id) && id > 0,
+    enabled: Number.isFinite(id),
   });
 
-  if (!Number.isInteger(id) || id <= 0) {
-    return <main className="simple-page empty">Некорректный идентификатор пользователя.</main>;
-  }
-  if (query.isLoading) return <main className="simple-page loading">Загрузка профиля…</main>;
-  if (query.isError || !query.data) return <main className="simple-page empty">Пользователь не найден.</main>;
-
-  if (user?.id === query.data.id) {
+  if (isLoading) {
     return (
-      <main>
-        <ProfileView profile={query.data} />
-        <p style={{ textAlign: "center" }}><Link className="back-link" href="/profile">Полные настройки своего профиля</Link></p>
+      <main className="container relative z-10 mx-auto mt-16 flex justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
       </main>
     );
   }
 
-  return <ProfileView profile={query.data} isOwn={false} />;
+  if (isError || !profile) {
+    return (
+      <main className="container relative z-10 mx-auto mt-16 text-center">
+        <p className="text-lg text-muted-foreground">Пользователь не найден.</p>
+      </main>
+    );
+  }
+
+  return <ProfileView profile={profile} />;
 }

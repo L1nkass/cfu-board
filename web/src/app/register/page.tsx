@@ -1,117 +1,224 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { api } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
+import { api } from "@/lib/api";
+import {
+  registerSchema,
+  resendSchema,
+  type RegisterValues,
+  type ResendValues,
+} from "@/lib/schemas";
 import type { SuccessResponse } from "@/lib/types";
 
 export default function RegisterPage() {
   const { register } = useAuth();
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [done, setDone] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [resending, setResending] = useState(false);
+  const router = useRouter();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (submitting) return;
-    setError("");
-    setSuccess("");
+  const form = useForm<RegisterValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { username: "", email: "", password: "", confirm: "" },
+  });
 
-    if (username.length < 3 || username.length > 30) {
-      setError("Имя пользователя должно содержать от 3 до 30 символов.");
-      return;
-    }
-    if (!/^[A-Za-z0-9_-]+$/.test(username)) {
-      setError("Имя пользователя может содержать только латиницу, цифры, «_» и «-».");
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError("Введите корректный email.");
-      return;
-    }
-    if (password.length < 8 || password.length > 72) {
-      setError("Пароль должен содержать от 8 до 72 символов.");
-      return;
-    }
-    if (password !== confirm) {
-      setError("Пароли не совпадают.");
-      return;
-    }
+  const resendForm = useForm<ResendValues>({
+    resolver: zodResolver(resendSchema),
+    defaultValues: { email: "" },
+  });
 
-    setSubmitting(true);
+  const onSubmit = async (values: RegisterValues) => {
+    setServerError(null);
     try {
-      await register(username, email.trim(), password);
-      setDone(true);
+      await register(values.username, values.email, values.password);
+      setRegisteredEmail(values.email);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось зарегистрироваться.");
-    } finally {
-      setSubmitting(false);
+      setServerError(err instanceof Error ? err.message : "Ошибка регистрации");
     }
   };
 
-  const resend = async () => {
-    if (resending) return;
-    setResending(true);
-    setSuccess("");
-    setError("");
+  const onResend = async (values: ResendValues) => {
     try {
       await api<SuccessResponse>("/resend-verification", {
         method: "POST",
-        json: { email: email.trim() },
+        json: { email: values.email },
         noRefresh: true,
       });
-      setSuccess("Письмо с подтверждением отправлено повторно.");
-    } catch {
-      setError("Не удалось отправить письмо повторно. Попробуйте позже.");
-    } finally {
-      setResending(false);
+      toast.success("Если аккаунт ожидает подтверждения — письмо отправлено");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Не удалось отправить");
     }
   };
 
-  if (done) {
+  if (registeredEmail) {
     return (
-      <main className="simple-page">
-        <h1>Проверьте почту</h1>
-        <p className="form-success">Ссылка для подтверждения отправлена на <strong>{email}</strong>.</p>
-        {success && <p className="form-success" role="status">{success}</p>}
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="form-button" type="button" onClick={resend} disabled={resending}>
-          {resending ? "Отправляем…" : "Отправить письмо ещё раз"}
-        </button>
-        <p><Link className="back-link" href="/login">Перейти ко входу</Link></p>
+      <main className="container relative z-10 mx-auto mt-12 mb-16 flex max-w-md justify-center px-5">
+        <Card className="w-full bg-card shadow-[0_22px_27px_rgba(0,0,0,0.5)]">
+          <CardHeader>
+            <CardTitle className="text-2xl">Проверьте почту</CardTitle>
+            <CardDescription>
+              Мы отправили ссылку для подтверждения на{" "}
+              <span className="text-foreground">{registeredEmail}</span>.
+              Перейдите по ней, чтобы активировать аккаунт и получить право
+              публиковать посты.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <Form {...resendForm}>
+              <form
+                onSubmit={resendForm.handleSubmit(onResend)}
+                className="flex flex-col gap-3"
+              >
+                <FormField
+                  control={resendForm.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Не пришло письмо? Отправить ещё раз</FormLabel>
+                      <FormControl>
+                        <Input placeholder="ivan@example.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  disabled={resendForm.formState.isSubmitting}
+                  className="border border-[#323b4f] bg-[#272e3e]"
+                >
+                  Повторить отправку
+                </Button>
+              </form>
+            </Form>
+            <Button
+              onClick={() => router.push("/login")}
+              className="bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]"
+            >
+              Перейти ко входу
+            </Button>
+          </CardContent>
+        </Card>
       </main>
     );
   }
 
   return (
-    <main className="simple-page">
-      <h1>Регистрация</h1>
-      <form onSubmit={submit}>
-        <label className="field">Имя пользователя
-          <input name="username" value={username} onChange={(event) => setUsername(event.target.value)} minLength={3} maxLength={30} pattern="[A-Za-z0-9_-]+" required />
-        </label>
-        <label className="field">Email
-          <input name="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
-        </label>
-        <label className="field">Пароль
-          <input name="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} maxLength={72} autoComplete="new-password" required />
-        </label>
-        <label className="field">Подтвердите пароль
-          <input name="confirm" type="password" value={confirm} onChange={(event) => setConfirm(event.target.value)} minLength={8} maxLength={72} autoComplete="new-password" required />
-        </label>
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="form-button" type="submit" disabled={submitting}>
-          {submitting ? "Регистрируем…" : "Зарегистрироваться"}
-        </button>
-      </form>
-      <p>Уже есть аккаунт? <Link className="back-link" href="/login">Войти</Link></p>
+    <main className="container relative z-10 mx-auto mt-12 mb-16 flex max-w-md justify-center px-5">
+      <Card className="w-full bg-card shadow-[0_22px_27px_rgba(0,0,0,0.5)]">
+        <CardHeader>
+          <CardTitle className="text-2xl">Регистрация</CardTitle>
+          <CardDescription>
+            Латиница, цифры, «_» и «-»; пароль от 8 символов
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="flex flex-col gap-4"
+            >
+              <FormField
+                control={form.control}
+                name="username"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Имя пользователя</FormLabel>
+                    <FormControl>
+                      <Input placeholder="ivan_petrov" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input type="email" placeholder="ivan@example.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Пароль</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="Минимум 8 символов" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="confirm"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Повторите пароль</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="Ещё раз" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {serverError && (
+                <Alert variant="destructive">
+                  <AlertDescription>{serverError}</AlertDescription>
+                </Alert>
+              )}
+
+              <Button
+                type="submit"
+                disabled={form.formState.isSubmitting}
+                className="mt-1 bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]"
+              >
+                {form.formState.isSubmitting ? "Создаём…" : "Создать аккаунт"}
+              </Button>
+
+              <p className="text-center text-sm text-muted-foreground">
+                Уже есть аккаунт?{" "}
+                <Link href="/login" className="text-[#ffe066] hover:underline">
+                  Войти
+                </Link>
+              </p>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
     </main>
   );
 }

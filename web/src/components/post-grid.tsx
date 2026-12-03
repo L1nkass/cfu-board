@@ -1,61 +1,93 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PostCard } from "@/components/post-card";
 import { fetchFeed, PAGE_SIZE, qk } from "@/lib/queries";
-import { PostCard } from "./post-card";
+import type { Post } from "@/lib/types";
 
-export function PostGrid() {
-  const query = useInfiniteQuery({
+/** Сетка постов (3 колонки, как в макете) с подгрузкой страниц. */
+export function PostGrid({
+  initialData,
+  emptyHint,
+}: {
+  initialData?: Post[];
+  emptyHint?: React.ReactNode;
+}) {
+  const {
+    data,
+    isLoading,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isError,
+  } = useInfiniteQuery({
     queryKey: qk.feed,
     initialPageParam: 0,
     queryFn: ({ pageParam }) => fetchFeed(pageParam),
     getNextPageParam: (lastPage, pages) =>
       lastPage.length === PAGE_SIZE
-        ? pages.reduce((total, page) => total + page.length, 0)
+        ? pages.reduce((n, p) => n + p.length, 0)
         : undefined,
+    initialData: initialData
+      ? { pages: [initialData], pageParams: [0] }
+      : undefined,
   });
 
-  if (query.isLoading) {
+  if (isLoading) {
     return (
-      <section className="post" aria-label="Загрузка публикаций" aria-busy="true">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div className="post-card post-card-skeleton" key={index} />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton
+            key={i}
+            className="aspect-[4/3] rounded-[20px] bg-card"
+          />
         ))}
-      </section>
+      </div>
     );
   }
-  if (query.isError) {
-    return <div className="empty">Не удалось загрузить ленту. Попробуйте обновить страницу.</div>;
+
+  const posts = data?.pages.flat() ?? [];
+
+  if (isError) {
+    return (
+      <p className="py-12 text-center text-muted-foreground">
+        Не удалось загрузить ленту. Обновите страницу.
+      </p>
+    );
   }
 
-  const posts = query.data?.pages.flat() ?? [];
-  if (!posts.length) {
+  if (posts.length === 0) {
     return (
-      <div className="empty">
-        <div>
-          <p>Здесь пока нет публикаций.</p>
-        </div>
+      <div className="py-16 text-center">
+        <p className="mb-6 text-lg text-muted-foreground">
+          Здесь пока пусто — будьте первым!
+        </p>
+        {emptyHint}
       </div>
     );
   }
 
   return (
-    <section>
-      <div className="post">
-        {posts.map((post) => <PostCard key={post.id} post={post} />)}
+    <div className="flex flex-col items-center gap-8">
+      <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {posts.map((post) => (
+          <PostCard key={post.id} post={post} />
+        ))}
       </div>
-      {query.hasNextPage && (
-        <button
-          className="add_button next-page-button"
-          type="button"
-          onClick={() => query.fetchNextPage()}
-          disabled={query.isFetchingNextPage}
+      {hasNextPage && (
+        <Button
+          variant="secondary"
+          onClick={() => fetchNextPage()}
+          disabled={isFetchingNextPage}
+          className="border border-[#323b4f] bg-card"
         >
-          <span className="add_button_inner">
-            <span className="plus_icon">{query.isFetchingNextPage ? "…" : "Показать ещё"}</span>
-          </span>
-        </button>
+          {isFetchingNextPage && <Loader2 className="h-4 w-4 animate-spin" />}
+          Показать ещё
+        </Button>
       )}
-    </section>
+    </div>
   );
 }
