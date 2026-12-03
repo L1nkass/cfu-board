@@ -1,201 +1,275 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, MessageSquare, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { CommentSection } from "@/components/comment-section";
+import { useState, type FormEvent } from "react";
 import { LikeButton } from "@/components/like-button";
-import { PostFrame } from "@/components/post-frame";
-import { StatusBadge } from "@/components/status-badge";
-import { ViewsCount } from "@/components/views-count";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth";
-import { formatCompact } from "@/lib/format";
-import { formatDate, timeAgo } from "@/lib/format";
-import { deletePost, fetchPost, qk } from "@/lib/queries";
+import {
+  createComment,
+  deleteComment,
+  deletePost,
+  fetchComments,
+  fetchPost,
+  likeComment,
+  qk,
+} from "@/lib/queries";
+import type { Comment } from "@/lib/types";
+
+function CommentList({
+  comments,
+  postAuthorId,
+  onReply,
+}: {
+  comments: Comment[];
+  postAuthorId: number;
+  onReply: (comment: Comment) => void;
+}) {
+  const { user } = useAuth();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const params = useParams<{ id: string }>();
+  const postId = Number(params.id);
+  const [pendingId, setPendingId] = useState<number | null>(null);
+  const [mutationError, setMutationError] = useState("");
+
+  const mutateComment = async (commentId: number, action: "delete" | "like") => {
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    if (pendingId !== null) return;
+
+    setPendingId(commentId);
+    setMutationError("");
+    try {
+      if (action === "delete") {
+        await deleteComment(postId, commentId);
+      } else {
+        const comment = findComment(comments, commentId);
+        if (comment) await likeComment(postId, commentId, !comment.liked_by_me);
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: qk.comments(postId) }),
+        queryClient.invalidateQueries({ queryKey: qk.post(postId) }),
+      ]);
+    } catch (error) {
+      setMutationError(error instanceof Error ? error.message : "Не удалось изменить комментарий.");
+    } finally {
+      setPendingId(null);
+    }
+  };
+
+  const renderComment = (comment: Comment, depth = 0): React.ReactNode => (
+    <article className={`comment-item${depth > 0 ? " comment-reply" : ""}`} key={comment.id}>
+      <Link className="post-page-author" href={`/user/${comment.author_id}`}>
+        {comment.author_name}
+      </Link>
+      <p>{comment.content}</p>
+      <div className="post-page-actions">
+        <button
+          className="back-link"
+          type="button"
+          disabled={pendingId === comment.id}
+          onClick={() => mutateComment(comment.id, "like")}
+        >
+          {comment.liked_by_me ? "Убрать лайк" : "Лайк"} · {comment.likes_count}
+        </button>
+        {depth === 0 && user && (
+          <button className="back-link" type="button" onClick={() => onReply(comment)}>
+            Ответить
+          </button>
+        )}
+        {(user?.id === comment.author_id || user?.id === postAuthorId) && (
+          <button
+            className="back-link"
+            type="button"
+            disabled={pendingId === comment.id}
+            onClick={() => mutateComment(comment.id, "delete")}
+          >
+            {pendingId === comment.id ? "Обработка…" : "Удалить"}
+          </button>
+        )}
+      </div>
+      {comment.replies?.map((reply) => renderComment(reply, depth + 1))}
+    </article>
+  );
+
+  return (
+    <>
+      {mutationError && <p className="form-error" role="alert">{mutationError}</p>}
+      {comments.map((comment) => renderComment(comment))}
+    </>
+  );
+}
+
+function findComment(comments: Comment[], id: number): Comment | undefined {
+  for (const comment of comments) {
+    if (comment.id === id) return comment;
+    const reply = findComment(comment.replies ?? [], id);
+    if (reply) return reply;
+  }
+  return undefined;
+}
 
 export default function PostPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const [commentText, setCommentText] = useState("");
+  const [commentError, setCommentError] = useState("");
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [replyTo, setReplyTo] = useState<Comment | null>(null);
 
-  const { data: post, isLoading, isError } = useQuery({
+  const postQuery = useQuery({
     queryKey: qk.post(id),
     queryFn: () => fetchPost(id),
-    enabled: Number.isFinite(id),
+    enabled: Number.isInteger(id) && id > 0,
+  });
+  const commentsQuery = useQuery({
+    queryKey: qk.comments(id),
+    queryFn: () => fetchComments(id),
+    enabled: Number.isInteger(id) && id > 0,
   });
 
-  // Локальный счётчик просмотров — мгновенно обновляется после лайка
-  // (бэк отдаёт свежий views_count в ответе POST /likes).
-  const [views, setViews] = useState<number | null>(null);
-  useEffect(() => {
-    if (post) setViews(post.views_count);
-  }, [post?.id, post?.views_count]);
-
-  const remove = useMutation({
+  const deleteMutation = useMutation({
     mutationFn: () => deletePost(id),
-    onSuccess: () => {
-      toast.success("Публикация удалена");
-      void queryClient.invalidateQueries({ queryKey: qk.feed });
-      router.push("/");
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: qk.feed }),
+        queryClient.invalidateQueries({ queryKey: qk.userPosts(user?.id ?? 0) }),
+        queryClient.invalidateQueries({ queryKey: qk.comments(id) }),
+        queryClient.removeQueries({ queryKey: qk.post(id) }),
+      ]);
+      router.replace("/profile");
     },
-    onError: (e) => toast.error(e.message),
   });
 
-  if (isLoading) {
-    return (
-      <main className="container relative z-10 mx-auto mt-10 mb-16 max-w-3xl px-5">
-        <Skeleton className="aspect-[4/3] rounded-[20px] bg-card" />
-        <Skeleton className="mt-6 h-8 w-2/3 bg-card" />
-        <Skeleton className="mt-3 h-24 w-full bg-card" />
-      </main>
-    );
-  }
+  const submitComment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setCommentError("");
+    if (commentSubmitting) return;
+    if (!user) {
+      router.push("/login");
+      return;
+    }
 
-  if (isError || !post) {
-    return (
-      <main className="container relative z-10 mx-auto mt-16 mb-16 px-5 text-center">
-        <p className="text-lg text-muted-foreground">
-          Публикация не найдена или скрыта.
-        </p>
-        <Button
-          onClick={() => router.push("/")}
-          className="mt-4 bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]"
-        >
-          К ленте
-        </Button>
-      </main>
-    );
-  }
+    const content = commentText.trim();
+    if (!content) {
+      setCommentError("Введите текст комментария.");
+      return;
+    }
+    if (content.length > 2000) {
+      setCommentError("Комментарий не может превышать 2000 символов.");
+      return;
+    }
 
-  const isAuthor = user?.id === post.author_id;
-  const showStatus = post.status !== "approved" && (isAuthor || user?.is_admin);
+    setCommentSubmitting(true);
+    try {
+      await createComment(id, content, replyTo?.id);
+      setCommentText("");
+      setReplyTo(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: qk.comments(id) }),
+        queryClient.invalidateQueries({ queryKey: qk.post(id) }),
+      ]);
+    } catch (err) {
+      setCommentError(err instanceof Error ? err.message : "Не удалось добавить комментарий.");
+    } finally {
+      setCommentSubmitting(false);
+    }
+  };
+
+  if (!Number.isInteger(id) || id <= 0) return <main className="simple-page empty">Некорректная ссылка на публикацию.</main>;
+  if (postQuery.isLoading || authLoading) return <main className="simple-page loading">Загрузка публикации…</main>;
+  if (postQuery.isError || !postQuery.data) return <main className="simple-page empty">Публикация не найдена или недоступна.</main>;
+
+  const post = postQuery.data;
+  const canSeeStatus = (post.status === "pending" || post.status === "rejected") &&
+    (post.author_id === user?.id || user?.is_admin);
 
   return (
-    <main className="container relative z-10 mx-auto mt-10 mb-16 max-w-3xl px-5">
-      <article className="overflow-hidden rounded-[20px] bg-card shadow-[0_22px_27px_rgba(0,0,0,0.5)]">
-        <div className="relative">
-          <PostFrame />
-          {post.image_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={post.image_url}
-              alt={post.title}
-              className="max-h-[480px] w-full object-cover"
-            />
-          )}
-          {post.video_url && (
-            <video src={post.video_url} controls className="max-h-[480px] w-full" />
-          )}
-          {!post.image_url && !post.video_url && (
-            <div className="h-40 w-full bg-[#1d222d]" />
-          )}
+    <main className="post-page">
+      <article className="post-page-card">
+        <div className="post-page-media">
+          {post.image_url && <img src={post.image_url} alt={post.title} />}
+          {post.video_url && <video src={post.video_url} controls />}
+          {!post.image_url && !post.video_url && <div className="post-media-fallback">Медиа к публикации не добавлено</div>}
         </div>
-
-        <div className="flex flex-col gap-4 p-6">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold">{post.title}</h1>
-            {showStatus && <StatusBadge status={post.status} />}
-          </div>
-
-          {showStatus && post.status === "pending" && (
-            <Alert>
-              <AlertDescription>
-                Публикация на модерации — она появится в ленте после одобрения.
-              </AlertDescription>
-            </Alert>
-          )}
-          {showStatus && post.status === "rejected" && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                Публикация отклонена модератором.
-                {post.rejection_reason && <> Причина: {post.rejection_reason}</>}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <p className="whitespace-pre-wrap text-foreground/90">
-            {post.content}
-          </p>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-            <div className="flex items-center gap-3">
-              <Link
-                href={`/user/${post.author_id}`}
-                aria-label={`Профиль ${post.author_name}`}
-                className="block shrink-0 rounded-full transition-transform hover:scale-105"
-              >
-                <Avatar className="h-10 w-10 border-2 border-[#272e3e]">
-                  <AvatarImage src={post.author_avatar || undefined} alt={post.author_name} />
-                  <AvatarFallback className="bg-[#272e3e] text-sm">
-                    {post.author_name.slice(0, 1).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-              </Link>
-              <div className="flex flex-col">
-                <Link
-                  href={`/user/${post.author_id}`}
-                  className="font-medium transition-colors hover:text-[#ffe066] hover:underline"
-                >
-                  {post.author_name}
-                </Link>
-                <span className="text-xs text-muted-foreground" title={formatDate(post.created_at)}>
-                  {timeAgo(post.created_at)}
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <ViewsCount count={views ?? post.views_count} className="text-base" />
-              <a
-                href="#comments"
-                className="flex items-center gap-1.5 rounded-full px-2 py-1 text-base text-muted-foreground transition-colors hover:text-[#ffe066]"
-                aria-label={`Перейти к комментариям (${post.comments_count})`}
-              >
-                <MessageSquare className="h-4 w-4" />
-                <span className="tabular-nums">{formatCompact(post.comments_count)}</span>
-              </a>
-              <LikeButton
-                postId={post.id}
-                likesCount={post.likes_count}
-                liked={post.liked_by_me}
-                className="text-base"
-                onDone={(_likes, _liked, viewsCount) => setViews(viewsCount)}
-              />
-              {isAuthor && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate()}
-                  className="border border-destructive/40 text-destructive hover:bg-destructive/10"
-                >
-                  {remove.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-4 w-4" />
-                  )}
-                  Удалить
-                </Button>
+        <div className="post-page-info">
+          <header className="post-page-header">
+            <h1 className="post-page-title">{post.title}</h1>
+            {canSeeStatus && (
+              <p className={`post-page-status ${post.status}`}>
+                {post.status === "pending"
+                  ? "На модерации"
+                  : `Отклонено${post.rejection_reason ? `: ${post.rejection_reason}` : ""}`}
+              </p>
+            )}
+          </header>
+          <p className="post-page-content">{post.content}</p>
+          <div className="post-page-meta">
+            <Link className="post-page-author" href={`/user/${post.author_id}`}>Автор: {post.author_name}</Link>
+            <div className="post-page-actions">
+              <LikeButton postId={post.id} likesCount={post.likes_count} liked={post.liked_by_me} viewsCount={post.views_count} />
+              <span>{post.views_count} просмотров</span>
+              {(user?.id === post.author_id || user?.is_admin) && (
+                <button className="back-link" type="button" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate()}>
+                  {deleteMutation.isPending ? "Удаляем…" : "Удалить"}
+                </button>
               )}
             </div>
           </div>
         </div>
       </article>
 
-      <div
-        id="comments"
-        className="mt-8 scroll-mt-24 rounded-[20px] bg-card p-6 shadow-[0_22px_27px_rgba(0,0,0,0.5)]"
-      >
-        <CommentSection postId={post.id} authorId={post.author_id} />
-      </div>
+      <section className="post-page-card post-page-info">
+        <h2 id="comments">Комментарии: {post.comments_count}</h2>
+        {commentsQuery.isLoading && <p className="loading">Загружаем комментарии…</p>}
+        {commentsQuery.isError && <p className="form-error">Комментарии не загрузились.</p>}
+        {commentsQuery.data && (
+          <CommentList
+            comments={commentsQuery.data}
+            postAuthorId={post.author_id}
+            onReply={(comment) => {
+              setReplyTo(comment);
+              setCommentText("");
+              setCommentError("");
+              document.querySelector<HTMLTextAreaElement>("#comment-text")?.focus();
+            }}
+          />
+        )}
+        <form onSubmit={submitComment}>
+          {replyTo && (
+            <p className="comment-reply-context">
+              Ответ {replyTo.author_name}
+              <button
+                className="back-link"
+                type="button"
+                onClick={() => setReplyTo(null)}
+              >
+                Отменить
+              </button>
+            </p>
+          )}
+          <label className="field">Комментарий
+            <textarea
+              id="comment-text"
+              value={commentText}
+              onChange={(event) => setCommentText(event.target.value)}
+              maxLength={2000}
+              disabled={commentSubmitting}
+            />
+          </label>
+          {commentError && <p className="form-error" role="alert">{commentError}</p>}
+          <button className="form-button" type="submit" disabled={commentSubmitting || !user}>
+            {commentSubmitting ? "Отправляем…" : "Отправить"}
+          </button>
+        </form>
+      </section>
     </main>
   );
 }

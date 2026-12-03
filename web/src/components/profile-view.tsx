@@ -1,18 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
-import { PostCard } from "@/components/post-card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { fetchUserPosts, qk } from "@/lib/queries";
 import type { SuccessResponse } from "@/lib/types";
+import { AddPostButton } from "./add-post-button";
+import { PostCard } from "./post-card";
 
 export interface ProfileHead {
   id: number;
@@ -25,141 +20,114 @@ export interface ProfileHead {
   posts_count: number;
 }
 
-/** Шапка профиля + сетка публикаций автора. */
 export function ProfileView({
   profile,
-  isOwn,
+  isOwn = false,
 }: {
   profile: ProfileHead;
   isOwn?: boolean;
 }) {
-  const { data: posts, isLoading } = useQuery({
+  const postsQuery = useQuery({
     queryKey: qk.userPosts(profile.id),
     queryFn: () => fetchUserPosts(profile.id),
   });
+  const [resendStatus, setResendStatus] = useState("");
+  const [resendPending, setResendPending] = useState(false);
 
   const resend = async () => {
+    if (!profile.email || resendPending) return;
+    setResendPending(true);
     try {
       await api<SuccessResponse>("/resend-verification", {
         method: "POST",
         json: { email: profile.email },
         noRefresh: true,
       });
-      toast.success("Письмо отправлено (если аккаунт не подтверждён)");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Не удалось отправить");
+      setResendStatus("Письмо отправлено повторно");
+    } catch (error) {
+      setResendStatus(
+        error instanceof Error ? error.message : "Не удалось отправить письмо"
+      );
+    } finally {
+      setResendPending(false);
     }
   };
 
+  const posts = postsQuery.data ?? [];
+
   return (
-    <main className="account-profile-layout relative z-10">
-      <div className="account-profile-feed">
-        <section className="rounded-[20px] bg-card p-5 shadow-[0_22px_27px_rgba(0,0,0,0.5)]">
-          <div className="flex flex-wrap items-center gap-5">
-            <Avatar className="account-profile-avatar h-20 w-20 border-4 border-[#323b4f]">
-              <AvatarImage src={profile.avatar_url || undefined} />
-              <AvatarFallback className="bg-[#272e3e] text-2xl">
-                {profile.username.slice(0, 1).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex min-w-0 flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold">{profile.username}</h1>
-                {profile.is_verified && (
-                  <Badge
-                    variant="outline"
-                    className="gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
-                  >
-                    <BadgeCheck className="h-3.5 w-3.5" /> Подтверждён
-                  </Badge>
-                )}
-                {profile.is_admin && (
-                  <Badge
-                    variant="outline"
-                    className="gap-1 border-[#ffe066]/50 text-[#ffe066]"
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5" /> Админ
-                  </Badge>
-                )}
-              </div>
-              {profile.email && (
-                <span className="text-sm text-muted-foreground">
-                  {profile.email}
-                </span>
-              )}
-              <span className="text-sm text-muted-foreground">
-                На сайте с {formatDate(profile.created_at)} · Публикаций:{" "}
-                {profile.posts_count}
-              </span>
-            </div>
-          </div>
-
-          {isOwn && !profile.is_verified && (
-            <Alert className="mt-4 flex flex-wrap items-center gap-3 border-amber-500/30 bg-amber-500/10">
-              <AlertDescription className="flex flex-wrap items-center gap-3 text-amber-600 dark:text-amber-400">
-                Email не подтверждён — публиковать пока нельзя.
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={resend}
-                  className="border border-[#323b4f] bg-[#272e3e]"
-                >
-                  Отправить письмо ещё раз
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-        </section>
-
-        <section className="mt-8">
-          <h2 className="mb-4 text-lg font-semibold">Публикации</h2>
-          {isLoading ? (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="aspect-[4/3] rounded-[20px] bg-card" />
-              ))}
-            </div>
-          ) : !posts || posts.length === 0 ? (
-            <p className="py-8 text-center text-muted-foreground">
-              Публикаций пока нет.
-            </p>
+    <main className="account-page">
+      <div className="account-layout">
+        <section className="account-feed">
+          {isOwn && <AddPostButton />}
+          {postsQuery.isLoading ? (
+            <div className="loading account-loading">Загружаем публикации…</div>
+          ) : postsQuery.isError ? (
+            <div className="empty">Публикации профиля не загрузились.</div>
+          ) : posts.length === 0 ? (
+            <div className="empty">Публикаций пока нет.</div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="account-post-grid">
               {posts.map((post) => (
-                <PostCard key={post.id} post={post} />
+                <PostCard key={post.id} post={post} account />
               ))}
             </div>
           )}
         </section>
-      </div>
 
-      <aside className="account-profile-panel text-center" aria-label="Панель профиля">
-        <Avatar className="account-profile-avatar mx-auto h-[120px] w-[120px] border-4 border-[#323b4f]">
-          <AvatarImage src={profile.avatar_url || undefined} alt={profile.username} />
-          <AvatarFallback className="bg-[#272e3e] text-4xl">
-            {profile.username.slice(0, 1).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <h2 className="mt-4 text-[clamp(2rem,2.3vw,2.8rem)] leading-tight font-bold">
-          {profile.username}
-        </h2>
-        <span className="mt-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-          {profile.is_verified ? "в сети" : "не подтверждён"}
-        </span>
-        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-          Публикаций: {profile.posts_count}
-        </p>
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#323b4f] pt-4">
-          <div>
-            <strong className="block">{profile.posts_count}</strong>
-            <span className="text-[9px] uppercase tracking-[0.12em] text-muted-foreground">публикации</span>
+        <aside className="account-panel" aria-label="Панель профиля">
+          <div className="account-avatar">
+            {profile.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.avatar_url} alt={profile.username} />
+            ) : (
+              <span className="profile-fallback">
+                {profile.username.trim().slice(0, 1).toUpperCase()}
+              </span>
+            )}
           </div>
-          <div>
-            <strong className="block">{profile.is_verified ? "Да" : "Нет"}</strong>
-            <span className="text-[9px] uppercase tracking-[0.12em] text-muted-foreground">верификация</span>
+          <h1 className="account-name">{profile.username}</h1>
+          <span className="account-status">
+            {profile.is_verified ? "Подтверждён" : "Не подтверждён"}
+          </span>
+
+          {isOwn && profile.email && (
+            <p className="account-bio">{profile.email}</p>
+          )}
+          {isOwn && !profile.is_verified && (
+            <>
+              <button
+                className="header_link account-resend"
+                type="button"
+                onClick={resend}
+                disabled={resendPending}
+              >
+                {resendPending ? "Отправляем…" : "Отправить письмо ещё раз"}
+              </button>
+              {resendStatus && (
+                <p className="account-status-message">{resendStatus}</p>
+              )}
+            </>
+          )}
+
+          <div className="account-stats">
+            <div className="account-stat">
+              <strong>{profile.posts_count}</strong>
+              <span>публикации</span>
+            </div>
+            <div className="account-stat">
+              <strong>{profile.is_admin ? "Да" : "Нет"}</strong>
+              <span>администратор</span>
+            </div>
           </div>
-        </div>
-      </aside>
+
+          {profile.created_at && (
+            <p className="account-registration">
+              Регистрация: {formatDate(profile.created_at)}
+            </p>
+          )}
+        </aside>
+      </div>
     </main>
   );
 }

@@ -1,0 +1,4 @@
+ Image cfu-board-frontend Building 
+ Image cfu-board-app Building 
+#1 [internal] load local bake definitions
+failed to execute bake: exit status 1

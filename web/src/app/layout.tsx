@@ -6,26 +6,25 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Микроволнивка — CFU-Board",
-  description: "Социальная сеть CFU-Board: лента, публикации, общение.",
+  description: "Социальная сеть CFU-Board",
   icons: [{ url: "/images/favicon.jpg", type: "image/jpeg" }],
 };
 
-// Восстановление темы до первой отрисовки (анти-мигание).
-const themeScript = `(function(){try{var t=localStorage.getItem("cfu_theme");if(t==="light")document.documentElement.classList.remove("dark");else document.documentElement.classList.add("dark");}catch(e){}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem("cfu_theme");document.documentElement.dataset.theme=t==="light"?"light":"dark";}catch(e){document.documentElement.dataset.theme="dark"}})();`;
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ru" className="dark" suppressHydrationWarning>
+    <html lang="ru" data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-screen antialiased">
+      <body>
         <Providers>
           <Doodles />
           <SiteHeader />
-          <div className="relative z-10">{children}</div>
+          <div className="layout-content">{children}</div>
         </Providers>
       </body>
     </html>

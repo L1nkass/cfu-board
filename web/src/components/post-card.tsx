@@ -2,112 +2,95 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { CommentsLink } from "@/components/comments-link";
-import { LikeButton } from "@/components/like-button";
-import { PostFrame } from "@/components/post-frame";
-import { StatusBadge } from "@/components/status-badge";
-import { ViewsCount } from "@/components/views-count";
+import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/format";
 import type { Post } from "@/lib/types";
+import { LikeButton } from "./like-button";
 
-/** Карточка поста для сетки ленты (оригинальный макет: медио 70% + низ). */
-export function PostCard({ post }: { post: Post }) {
-  const showStatus = post.status !== "approved";
-  // Локальный счётчик просмотров — мгновенно обновляется после лайка
-  // (бэк отдаёт свежий views_count в ответе POST /likes).
-  const [views, setViews] = useState(post.views_count);
+function isUsableMediaUrl(url?: string) {
+  if (!url) return false;
+  try {
+    const origin = typeof window === "undefined" ? "http://localhost" : window.location.origin;
+    const parsed = new URL(url, origin);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function PostCard({ post, account = false }: { post: Post; account?: boolean }) {
+  const { user } = useAuth();
+  const showStatus = post.status !== "approved" && (post.author_id === user?.id || user?.is_admin);
+  const imageUrl = isUsableMediaUrl(post.image_url) ? post.image_url : undefined;
+  const videoUrl = isUsableMediaUrl(post.video_url) ? post.video_url : undefined;
+  const [imageFailed, setImageFailed] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   useEffect(() => {
-    setViews(post.views_count);
-  }, [post.views_count]);
+    setImageFailed(false);
+    setAvatarFailed(false);
+  }, [post.image_url, post.author_avatar, post.id]);
 
   return (
-    <article className="group relative aspect-[4/3] overflow-hidden rounded-[20px] bg-card shadow-[0_22px_27px_rgba(0,0,0,0.5)] transition-transform duration-300 hover:-translate-y-1">
-      <PostFrame />
-
-      {/* Медиа (верхние 70%). */}
-      <Link
-        href={`/post/${post.id}`}
-        className="absolute inset-x-0 top-0 z-10 block h-[70%] overflow-hidden"
-        aria-label={post.title}
-      >
-        {post.image_url ? (
+    <article className={`post-card${account ? " account-post-card" : ""}`} data-post-id={post.id}>
+      {showStatus && (
+        <span className={`post-status ${post.status}`}>
+          {post.status === "pending" ? "На модерации" : "Отклонён"}
+        </span>
+      )}
+      <Link href={`/post/${post.id}`} className="post-media" aria-label={post.title}>
+        {imageUrl && !imageFailed ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={post.image_url}
+            src={imageUrl}
             alt={post.title}
-            className="h-full w-full object-cover"
             loading="lazy"
+            onError={() => setImageFailed(true)}
           />
-        ) : post.video_url ? (
-          <video
-            src={post.video_url}
-            className="h-full w-full object-cover"
-            muted
-            preload="metadata"
-          />
+        ) : videoUrl ? (
+          <video src={videoUrl} muted preload="metadata" />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[#1d222d] p-6 dark:bg-[#1d222d]">
-            <span className="line-clamp-3 text-center text-lg font-semibold text-muted-foreground">
-              {post.title}
-            </span>
-          </div>
+          <div className="post-media-fallback">{post.title}</div>
         )}
       </Link>
 
-      {/* Статус модерации (для pending/rejected своих постов). */}
-      {showStatus && (
-        <div className="absolute top-3 right-4 z-30">
-          <StatusBadge status={post.status} />
-        </div>
-      )}
+      <Link href={`/user/${post.author_id}`} className="post-avatar" aria-label={`Профиль ${post.author_name}`}>
+        {post.author_avatar && !avatarFailed ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={post.author_avatar}
+            alt=""
+            onError={() => setAvatarFailed(true)}
+          />
+        ) : (
+          <span className="avatar-fallback">{post.author_name.trim().slice(0, 1).toUpperCase()}</span>
+        )}
+      </Link>
 
-      {/* Нижняя зона: аватар, заголовок, счётчики. */}
-      <div className="absolute inset-x-0 bottom-0 top-[70%] z-30">
-        <Link
-          href={`/user/${post.author_id}`}
-          className="absolute -top-6 left-5 block h-16 w-16 rounded-full transition-transform hover:scale-105"
-          aria-label={`Профиль ${post.author_name}`}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Avatar className="h-16 w-16 border-[3px] border-[#272e3e] bg-card">
-            <AvatarImage src={post.author_avatar || undefined} alt={post.author_name} />
-            <AvatarFallback className="bg-[#272e3e] text-xl text-foreground">
-              {post.author_name.slice(0, 1).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-        </Link>
-
-        <div className="flex h-full flex-col justify-center gap-1 pr-4 pl-24">
-          <Link
-            href={`/post/${post.id}`}
-            className="line-clamp-1 font-semibold text-foreground transition-colors group-hover:text-[#ffe066]"
-          >
-            {post.title}
+      <div className="post-text">
+        <div className="post-meta">
+          <Link href={`/user/${post.author_id}`} className="post-author">
+            {post.author_name}
           </Link>
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-xs text-muted-foreground">
-              <Link
-                href={`/user/${post.author_id}`}
-                className="font-medium text-foreground/80 transition-colors hover:text-[#ffe066] hover:underline"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {post.author_name}
-              </Link>{" "}
-              · {timeAgo(post.created_at)}
-            </span>
-            <div className="flex shrink-0 items-center gap-1">
-              <ViewsCount count={views} />
-              <LikeButton
-                postId={post.id}
-                likesCount={post.likes_count}
-                liked={post.liked_by_me}
-                onDone={(_likes, _liked, viewsCount) => setViews(viewsCount)}
-              />
-              <CommentsLink postId={post.id} count={post.comments_count} />
-            </div>
+          <div className="post-actions">
+            <span title={`${post.views_count} просмотров`}>{post.views_count} 👁</span>
+            <LikeButton
+              postId={post.id}
+              likesCount={post.likes_count}
+              liked={post.liked_by_me}
+              viewsCount={post.views_count}
+            />
+            <span>{post.comments_count} 💬</span>
+            <span className="post-time">{timeAgo(post.created_at)}</span>
           </div>
         </div>
+        <div className="post-content">
+          <h3 className="post-title">
+            <Link href={`/post/${post.id}`}>{post.title}</Link>
+          </h3>
+        </div>
+        {showStatus && post.status === "rejected" && post.rejection_reason && (
+          <p className="post-rejection">Причина: {post.rejection_reason}</p>
+        )}
       </div>
     </article>
   );

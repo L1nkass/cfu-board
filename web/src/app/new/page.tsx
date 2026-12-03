@@ -1,203 +1,90 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { useEffect, useState, type FormEvent } from "react";
 import { apiUpload } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import {
-  IMAGE_TYPES,
-  VIDEO_TYPES,
-  postSchema,
-  type PostValues,
-} from "@/lib/schemas";
 import type { SuccessResponse } from "@/lib/types";
 
 export default function NewPostPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
   const [image, setImage] = useState<File | null>(null);
   const [video, setVideo] = useState<File | null>(null);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [success, setSuccess] = useState("");
 
-  const form = useForm<PostValues>({
-    resolver: zodResolver(postSchema),
-    defaultValues: { title: "", content: "" },
-  });
-
-  // Гостям и неверифицированным — сюда нельзя.
   useEffect(() => {
     if (loading) return;
-    if (!user) {
-      toast.info("Войдите, чтобы публиковать");
-      router.replace("/login");
-    } else if (!user.is_verified) {
-      toast.warning("Подтвердите email, чтобы публиковать посты");
-      router.replace("/profile");
-    }
+    if (!user) router.replace("/login");
+    else if (!user.is_verified) router.replace("/profile");
   }, [loading, user, router]);
 
-  const pickFile = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    kind: "image" | "video",
-  ) => {
-    const file = e.target.files?.[0] ?? null;
-    const allowed =
-      kind === "image" ? IMAGE_TYPES : VIDEO_TYPES;
-    if (file && !allowed.includes(file.type)) {
-      toast.error(
-        kind === "image"
-          ? "Изображение должно быть JPG, PNG или WEBP"
-          : "Видео должно быть MP4, MOV или AVI",
-      );
-      e.target.value = "";
-      return;
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting) return;
+    setError("");
+    setSuccess("");
+
+    if (!title.trim()) { setError("Заголовок обязателен."); return; }
+    if (!content.trim()) { setError("Текст публикации обязателен."); return; }
+    if (title.length > 255) { setError("Заголовок не должен превышать 255 символов."); return; }
+    if (content.length > 10000) { setError("Текст не должен превышать 10000 символов."); return; }
+    if (image && !["image/jpeg", "image/png", "image/webp"].includes(image.type)) {
+      setError("Изображение должно быть JPEG, PNG или WEBP."); return;
     }
-    kind === "image" ? setImage(file) : setVideo(file);
+    if (video && !["video/mp4", "video/quicktime", "video/x-msvideo"].includes(video.type)) {
+      setError("Видео должно быть MP4, MOV или AVI."); return;
+    }
+
+    setSubmitting(true);
+    const form = new FormData();
+    form.append("title", title.trim());
+    form.append("content", content);
+    if (image) form.append("image", image);
+    if (video) form.append("video", video);
+
+    try {
+      await apiUpload<SuccessResponse>("/posts/create", form);
+      setSuccess("Публикация отправлена на модерацию.");
+      router.replace("/profile");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось создать публикацию.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const onSubmit = async (values: PostValues) => {
-    setServerError(null);
-    try {
-      const fd = new FormData();
-      fd.append("title", values.title);
-      fd.append("content", values.content);
-      if (image) fd.append("image", image);
-      if (video) fd.append("video", video);
-      await apiUpload<SuccessResponse>("/posts/create", fd);
-      toast.success("Публикация отправлена на модерацию");
-      router.push("/profile");
-    } catch (err) {
-      setServerError(
-        err instanceof Error ? err.message : "Не удалось создать пост",
-      );
-    }
-  };
+  if (loading) return <main className="simple-page loading">Проверяем авторизацию…</main>;
+  if (!user) return <main className="simple-page loading">Перенаправление ко входу…</main>;
+  if (!user.is_verified) return <main className="simple-page loading">Перенаправление в профиль…</main>;
 
   return (
-    <main className="container relative z-10 mx-auto mt-10 mb-16 flex max-w-2xl justify-center px-5">
-      <Card className="w-full bg-card shadow-[0_22px_27px_rgba(0,0,0,0.5)]">
-        <CardHeader>
-          <CardTitle className="text-2xl">Новая публикация</CardTitle>
-          <CardDescription>
-            Пост появится в ленте после проверки модератором
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              className="flex flex-col gap-4"
-            >
-              <FormField
-                control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Заголовок</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Продам велосипед"
-                        maxLength={255}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="content"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Текст</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Расскажите подробнее…"
-                        rows={5}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormItem>
-                  <FormLabel>Изображение (необязательно)</FormLabel>
-                  <Input
-                    type="file"
-                    accept={IMAGE_TYPES.join(",")}
-                    onChange={(e) => pickFile(e, "image")}
-                  />
-                  <FormDescription>JPG, PNG или WEBP</FormDescription>
-                </FormItem>
-                <FormItem>
-                  <FormLabel>Видео (необязательно)</FormLabel>
-                  <Input
-                    type="file"
-                    accept={VIDEO_TYPES.join(",")}
-                    onChange={(e) => pickFile(e, "video")}
-                  />
-                  <FormDescription>MP4, MOV или AVI</FormDescription>
-                </FormItem>
-              </div>
-
-              {serverError && (
-                <Alert variant="destructive">
-                  <AlertDescription>{serverError}</AlertDescription>
-                </Alert>
-              )}
-
-              <div className="flex gap-3">
-                <Button
-                  type="submit"
-                  disabled={form.formState.isSubmitting}
-                  className="bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]"
-                >
-                  {form.formState.isSubmitting && (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  )}
-                  Отправить на модерацию
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => router.back()}
-                  className="border border-[#323b4f] bg-[#272e3e]"
-                >
-                  Отмена
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
+    <main className="simple-page">
+      <h1>Новая публикация</h1>
+      <form onSubmit={submit}>
+        <label className="field">Заголовок
+          <input name="title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={255} required />
+        </label>
+        <label className="field">Текст
+          <textarea name="content" value={content} onChange={(event) => setContent(event.target.value)} maxLength={10000} required />
+        </label>
+        <label className="field">Изображение JPEG, PNG или WEBP
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setImage(event.target.files?.[0] ?? null)} />
+        </label>
+        <label className="field">Видео MP4, MOV или AVI
+          <input type="file" accept="video/mp4,video/quicktime,video/x-msvideo" onChange={(event) => setVideo(event.target.files?.[0] ?? null)} />
+        </label>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        {success && <p className="form-success" role="status">{success}</p>}
+        <button className="form-button" type="submit" disabled={submitting}>
+          {submitting ? "Отправляем…" : "Отправить на модерацию"}
+        </button>
+      </form>
+      <p><a className="back-link" href="/profile">Назад в профиль</a></p>
     </main>
   );
 }

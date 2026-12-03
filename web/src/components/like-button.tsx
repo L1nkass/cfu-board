@@ -1,84 +1,96 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { likePost, qk } from "@/lib/queries";
 import { useAuth } from "@/lib/auth";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-
-interface LikeButtonProps {
-  postId: number;
-  likesCount: number;
-  liked: boolean;
-  /** Обновление счётчиков после мутации (лайки + просмотры). */
-  onDone?: (likesCount: number, liked: boolean, viewsCount: number) => void;
-  className?: string;
-}
+import { likePost, qk } from "@/lib/queries";
+import type { Post } from "@/lib/types";
+import type { InfiniteData } from "@tanstack/react-query";
 
 export function LikeButton({
   postId,
   likesCount,
   liked,
-  onDone,
-  className,
-}: LikeButtonProps) {
+  viewsCount = 0,
+}: {
+  postId: number;
+  likesCount: number;
+  liked: boolean;
+  viewsCount?: number;
+}) {
   const { user, loading } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
-  // Локальное состояние — мгновенный отклик, сервер синхронизируется мутацией.
-  const [state, setState] = useState({ count: likesCount, liked });
-  useEffect(() => {
-    setState({ count: likesCount, liked });
-  }, [likesCount, liked]);
+  const [state, setState] = useState({ count: likesCount, liked, views: viewsCount });
+  useEffect(() => setState({ count: likesCount, liked, views: viewsCount }), [likesCount, liked, viewsCount]);
+
+  const updatePost = (post: Post, likes: number, isLiked: boolean, views: number): Post =>
+    post.id === postId
+      ? { ...post, likes_count: likes, liked_by_me: isLiked, views_count: views }
+      : post;
 
   const mutation = useMutation({
     mutationFn: (next: boolean) => likePost(postId, next),
-    onSuccess: (data, next) => {
-      setState({ count: data.likes_count, liked: next });
-      onDone?.(data.likes_count, next, data.views_count);
-      void queryClient.invalidateQueries({ queryKey: qk.feed });
-      void queryClient.invalidateQueries({ queryKey: qk.post(postId) });
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: qk.feed });
+      await queryClient.cancelQueries({ queryKey: qk.post(postId) });
+      return { previous: { ...state } };
     },
-    onError: (err) => toast.error(err.message),
+    onSuccess: (data, next) => {
+      setState({ count: data.likes_count, liked: next, views: data.views_count });
+
+      queryClient.setQueryData<InfiniteData<Post[]>>(qk.feed, (old) => {
+        if (!old) return old;
+        return { ...old, pages: old.pages.map((page) => page.map((post) => updatePost(post, data.likes_count, next, data.views_count))) };
+      });
+
+      queryClient.setQueryData<Post>(qk.post(postId), (old) =>
+        old ? updatePost(old, data.likes_count, next, data.views_count) : old
+      );
+
+      queryClient.setQueriesData<Post[]>({ queryKey: ["userPosts"] }, (old) =>
+        old?.map((post) => updatePost(post, data.likes_count, next, data.views_count))
+      );
+      void queryClient.invalidateQueries({ queryKey: qk.feed });
+    },
+    onError: (_error, _next, context) => {
+      if (context?.previous) {
+        setState(context.previous);
+      } else {
+        setState({ count: likesCount, liked, views: viewsCount });
+      }
+    },
   });
 
   const toggle = () => {
     if (loading) return;
     if (!user) {
-      toast.info("Войдите, чтобы ставить лайки");
       router.push("/login");
       return;
     }
     if (mutation.isPending) return;
     const next = !state.liked;
-    setState((s) => ({
-      count: Math.max(0, s.count + (next ? 1 : -1)),
+    setState((current) => ({
+      count: Math.max(0, current.count + (next ? 1 : -1)),
       liked: next,
+      views: current.views,
     }));
     mutation.mutate(next);
   };
 
   return (
-    <Button
+    <button
       type="button"
-      variant="ghost"
-      size="sm"
+      className={`post-like-button${state.liked ? " liked" : ""}`}
       onClick={toggle}
+      disabled={mutation.isPending}
+      aria-busy={mutation.isPending}
+      aria-pressed={state.liked}
       aria-label={state.liked ? "Убрать лайк" : "Поставить лайк"}
-      className={cn(
-        "h-auto gap-1.5 rounded-full px-2 py-1 text-sm text-muted-foreground hover:bg-transparent hover:text-[#ffe066]",
-        state.liked && "text-[#ffe066]",
-        className,
-      )}
     >
-      <Heart
-        className={cn("h-4 w-4 transition-transform", state.liked && "fill-current")}
-      />
-      <span className="tabular-nums">{state.count}</span>
-    </Button>
+      <img src="/images/like.svg" alt="" aria-hidden="true" />
+      <span>{state.count}</span>
+    </button>
   );
 }
