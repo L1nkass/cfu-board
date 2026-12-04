@@ -102,19 +102,15 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 flex h-[80px] w-full items-center justify-between border-b-4 border-[#272e3e] bg-card px-5 shadow-[0_22px_27px_rgba(0,0,0,0.5)]">
-      {/* Луна слева, как в исходном макете. */}
-      <div className="flex items-center">
-        <ThemeToggle />
-      </div>
-
       <Link href="/" className="site-logo" aria-label="Связь.КФУ — главная страница">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/images/logo.svg" alt="Связь.КФУ" />
       </Link>
 
       {/* Навигация и профиль справа. */}
-      <div className="flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-2">
         {user?.is_admin && navLink("/admin", "Модерация")}
+        <ThemeToggle />
 
         {!loading &&
           (user ? (
