@@ -114,9 +114,7 @@ export function SiteHeader() {
 
       {/* Навигация и профиль справа. */}
       <div className="flex items-center gap-2">
-        {navLink("/", "Лента")}
         {user?.is_admin && navLink("/admin", "Модерация")}
-        {navLink("/new", "Написать")}
 
         {!loading &&
           (user ? (
