@@ -12,16 +12,21 @@ import (
 const openAPISpecPath = "docs/openapi.yaml"
 
 // redocCSP — политика безопасности, необходимая для отображения Redoc,
-// который подгружает бандл и шрифты со внешнего CDN. Переопределяет жёсткий
-// глобальный CSP (SecurityHeaders) только для страницы /docs.
+// который подгружает бандл со внешнего CDN и использует Web Worker для поиска.
+// Переопределяет жёсткий глобальный CSP (SecurityHeaders) только для страницы /docs.
 const redocCSP = "default-src 'self'; " +
-	"script-src 'self' https://cdn.redoc.ly https://unpkg.com; " +
+	"script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdn.redoc.ly https://unpkg.com blob:; " +
 	"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
 	"font-src 'self' https://fonts.gstatic.com; " +
 	"img-src 'self' data: https:; " +
-	"connect-src 'self'"
+	"connect-src 'self' blob:; " +
+	"worker-src 'self' blob:; " +
+	"child-src 'self' blob:"
 
 // docsPageHTML — страница с интерактивной документацией Redoc.
+// Требует интернета для загрузки бандла Redoc и шрифтов с CDN.
+// spec-url вычисляется от текущего пути, поэтому страница работает
+// и на http://localhost:8080/docs, и через прокси http://localhost:3000/api/docs.
 const docsPageHTML = `<!DOCTYPE html>
 <html lang="ru">
   <head>
@@ -32,8 +37,16 @@ const docsPageHTML = `<!DOCTYPE html>
     <style>body{margin:0;padding:0;}</style>
   </head>
   <body>
-    <redoc spec-url="/docs/openapi.yaml"></redoc>
-    <script src="https://cdn.redoc.ly/redoc/latest/bundles/redoc.standalone.js"></script>
+    <redoc spec-url=""></redoc>
+    <script src="https://cdn.redoc.ly/redoc/v2.4.0/bundles/redoc.standalone.js" crossorigin="anonymous"></script>
+    <script>
+      (function () {
+        var el = document.querySelector('redoc');
+        var base = window.location.pathname.replace(/\/+$/, '');
+        el.setAttribute('spec-url', base + '/openapi.yaml');
+        Redoc.init(base + '/openapi.yaml', {}, el);
+      })();
+    </script>
   </body>
 </html>`
 
