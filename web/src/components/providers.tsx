@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/lib/auth";
+import { UploadsProvider } from "@/lib/uploads";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(
@@ -22,7 +23,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <AuthProvider>
-        {children}
+        <UploadsProvider>{children}</UploadsProvider>
         <Toaster theme="dark" position="bottom-right" richColors />
       </AuthProvider>
     </QueryClientProvider>

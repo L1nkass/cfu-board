@@ -23,6 +23,7 @@ import (
 	"cfu-board/internal/platform/database"
 	"cfu-board/internal/platform/logger"
 	"cfu-board/internal/platform/storage"
+	"cfu-board/internal/platform/worker"
 
 	"github.com/joho/godotenv"
 )
@@ -73,8 +74,19 @@ func main() {
 	}
 	log.Info("хранилище медиафайлов готово", "driver", store.Driver())
 
-	// 5. Сборка HTTP-обработчика со всеми middleware и роутами.
-	handler := app.NewRouter(authService, []byte(cfg.JWT.Secret), database.GlobalPool, cfg, store)
+	// 5. Инициализация фонового воркера сжатия и загрузки медиафайлов.
+	// По умолчанию 2 worker-горутины, очередь на 100 задач.
+	if err := os.MkdirAll(cfg.MediaTmpDir, 0o750); err != nil {
+		log.Error("не удалось создать каталог временных медиа", "dir", cfg.MediaTmpDir, "error", err)
+		os.Exit(1)
+	}
+	mediaWorker := worker.NewMediaWorker(database.GlobalPool, store, 2)
+	mediaWorker.Start()
+	defer mediaWorker.Stop()
+	log.Info("фоновый воркер медиафайлов запущен")
+
+	// 6. Сборка HTTP-обработчика со всеми middleware и роутами.
+	handler := app.NewRouter(authService, []byte(cfg.JWT.Secret), database.GlobalPool, cfg, store, mediaWorker)
 
 	// 6. HTTP-сервер с корректными таймаутами.
 	// ReadHeaderTimeout защищает от Slowloris, IdleTimeout — от простой.

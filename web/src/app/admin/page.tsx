@@ -187,7 +187,12 @@ export default function AdminPage() {
               className="flex flex-col gap-4 rounded-[20px] bg-card p-5 shadow-[0_22px_27px_rgba(0,0,0,0.5)] sm:flex-row"
             >
               <div className="h-40 w-full shrink-0 overflow-hidden rounded-xl bg-[#1d222d] sm:h-28 sm:w-44">
-                {post.image_url ? (
+                {post.media_status === "processing" ? (
+                  <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#ffe066]" />
+                    медиа обрабатывается…
+                  </div>
+                ) : post.image_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={post.image_url}
@@ -214,11 +219,14 @@ export default function AdminPage() {
                 <div className="mt-auto flex gap-2">
                   <Button
                     size="sm"
-                    disabled={approve.isPending}
+                    disabled={approve.isPending || post.media_status === "processing"}
                     onClick={() => approve.mutate(post.id)}
                     className="bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]"
                   >
-                    <Check className="h-4 w-4" /> Одобрить
+                    <Check className="h-4 w-4" />
+                    {post.media_status === "processing"
+                      ? "Медиа обрабатывается"
+                      : "Одобрить"}
                   </Button>
                   <Button
                     size="sm"

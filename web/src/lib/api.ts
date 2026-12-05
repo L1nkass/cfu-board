@@ -66,6 +66,13 @@ async function refreshOnce(): Promise<boolean> {
   return refreshPromise;
 }
 
+/** Пробует продлить access-токен по refresh-токену (для XHR-загрузок). */
+export async function refreshAccessToken(): Promise<boolean> {
+  const refresh_token = getRefreshToken();
+  if (!refresh_token) return false;
+  return refreshOnce();
+}
+
 export interface ApiOptions extends Omit<RequestInit, "body"> {
   /** JSON-тело (не использовать вместе с body/formData). */
   json?: unknown;

@@ -27,8 +27,8 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
 # ---------- Этап 2: раннер ----------
 FROM alpine:3.21 AS runner
 
-# ca-certificates — для TLS (SMTP), tzdata — для корректного времени.
-RUN apk add --no-cache ca-certificates tzdata
+# ca-certificates — для TLS (SMTP), tzdata — для корректного времени, ffmpeg — для сжатия видео.
+RUN apk add --no-cache ca-certificates tzdata ffmpeg
 
 # Непривилегированный пользователь (безопасность: не root).
 RUN addgroup -S app && adduser -S app -G app
@@ -38,9 +38,14 @@ WORKDIR /app
 # Забираем бинарник из builder.
 COPY --from=builder /out/cfu-board /app/cfu-board
 
-# Миграции и спецификация API для интерактивной документации на /docs.
+# Миграции и спецификация API.
 COPY --from=builder /app/migrations /app/migrations
 COPY --from=builder /app/docs /app/docs
+
+# Каталог для временных медиафайлов (MEDIA_TMP_DIR) — нужно, чтобы непривилегированный
+# пользователь app мог писать во временные файлы при загрузке.
+RUN mkdir -p /var/lib/cfu-board/media && chown -R app:app /var/lib/cfu-board/media
+
 RUN chown -R app:app /app
 
 USER app

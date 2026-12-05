@@ -26,18 +26,21 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { apiUpload } from "@/lib/api";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
   IMAGE_TYPES,
+  MAX_FILE_SIZE,
   VIDEO_TYPES,
   postSchema,
   type PostValues,
 } from "@/lib/schemas";
-import type { SuccessResponse } from "@/lib/types";
+import type { CreatePostResponse } from "@/lib/types";
+import { useUploads } from "@/lib/uploads";
 
 export default function NewPostPage() {
   const { user, loading } = useAuth();
+  const { start } = useUploads();
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [image, setImage] = useState<File | null>(null);
@@ -76,19 +79,37 @@ export default function NewPostPage() {
       e.target.value = "";
       return;
     }
+    if (file && file.size > MAX_FILE_SIZE) {
+      toast.error("Размер файла не должен превышать 25 МБ");
+      e.target.value = "";
+      return;
+    }
     kind === "image" ? setImage(file) : setVideo(file);
   };
 
   const onSubmit = async (values: PostValues) => {
     setServerError(null);
+    const files = [image, video].filter((file): file is File => file !== null);
     try {
-      const fd = new FormData();
-      fd.append("title", values.title);
-      fd.append("content", values.content);
-      if (image) fd.append("image", image);
-      if (video) fd.append("video", video);
-      await apiUpload<SuccessResponse>("/posts/create", fd);
-      toast.success("Публикация отправлена на модерацию");
+      // 1. Мгновенно создаём пост (без файлов) — ответ приходит сразу.
+      const created = await api<CreatePostResponse>("/posts", {
+        method: "POST",
+        json: {
+          title: values.title,
+          content: values.content,
+          has_media: files.length > 0,
+        },
+      });
+
+      // 2. Медиа уходит в фоне через глобальный менеджер загрузок: можно
+      // сразу уходить со страницы, прогресс виден в плавающем виджете.
+      if (files.length > 0) {
+        start(created.post_id, files);
+        toast.success("Публикация создана — медиа загружается в фоне");
+      } else {
+        toast.success("Публикация отправлена на модерацию");
+      }
+
       router.push("/profile");
     } catch (err) {
       setServerError(
@@ -155,7 +176,7 @@ export default function NewPostPage() {
                     accept={IMAGE_TYPES.join(",")}
                     onChange={(e) => pickFile(e, "image")}
                   />
-                  <FormDescription>JPG, PNG или WEBP</FormDescription>
+                  <FormDescription>JPG, PNG или WEBP (до 25 МБ)</FormDescription>
                 </FormItem>
                 <FormItem>
                   <FormLabel>Видео (необязательно)</FormLabel>
@@ -164,7 +185,7 @@ export default function NewPostPage() {
                     accept={VIDEO_TYPES.join(",")}
                     onChange={(e) => pickFile(e, "video")}
                   />
-                  <FormDescription>MP4, MOV или AVI</FormDescription>
+                  <FormDescription>MP4, MOV или AVI (до 25 МБ)</FormDescription>
                 </FormItem>
               </div>
 

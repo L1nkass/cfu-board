@@ -17,7 +17,7 @@ func testRouter() http.Handler {
 	cfg.HTTP.RequestTimeout = 5 * time.Second
 	cfg.HTTP.UploadTimeout = 5 * time.Second
 	cfg.HTTP.AllowedOrigins = []string{"*"}
-	return NewRouter(nil, []byte("test-secret"), nil, cfg, nil)
+	return NewRouter(nil, []byte("test-secret"), nil, cfg, nil, nil)
 }
 
 // TestRouter_Smoke проверяет, что все зарегистрированные пути отвечают
@@ -40,8 +40,10 @@ func TestRouter_Smoke(t *testing.T) {
 		{http.MethodPost, "/logout", http.StatusBadRequest},
 		{http.MethodPost, "/resend-verification", http.StatusBadRequest},
 		// Posts: лента vs один пост — конфликт шаблонов ловится здесь.
-		{http.MethodGet, "/posts", http.StatusInternalServerError}, // роут есть, дальше нужна БД
-		{http.MethodGet, "/posts/abc", http.StatusBadRequest},      // {id} не число → 400
+		{http.MethodGet, "/posts", http.StatusInternalServerError},   // роут есть, дальше нужна БД
+		{http.MethodPost, "/posts", http.StatusUnauthorized},         // создание требует авторизации
+		{http.MethodPost, "/posts/1/media", http.StatusUnauthorized}, // долгая загрузка → auth без токена
+		{http.MethodGet, "/posts/abc", http.StatusBadRequest},        // {id} не число → 400
 		{http.MethodGet, "/posts/1/comments?limit=999", http.StatusBadRequest},
 		{http.MethodPost, "/posts/1/comments", http.StatusUnauthorized}, // auth без токена
 		{http.MethodDelete, "/posts/1", http.StatusUnauthorized},

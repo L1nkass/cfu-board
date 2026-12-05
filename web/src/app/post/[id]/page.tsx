@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, MessageSquare, Trash2 } from "lucide-react";
+import { AlertCircle, Loader2, MessageSquare, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -84,18 +84,30 @@ export default function PostPage() {
       <article className="overflow-hidden rounded-[20px] bg-card shadow-[0_22px_27px_rgba(0,0,0,0.5)]">
         <div className="relative">
           <PostFrame />
-          {post.image_url && (
+          {post.media_status === "processing" ? (
+            <div className="flex h-40 w-full flex-col items-center justify-center gap-2 bg-[#1d222d]">
+              <Loader2 className="h-6 w-6 animate-spin text-[#ffe066]" />
+              <span className="text-sm text-muted-foreground">
+                Медиа загружается…
+              </span>
+            </div>
+          ) : post.image_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={post.image_url}
               alt={post.title}
               className="max-h-[480px] w-full object-cover"
             />
-          )}
-          {post.video_url && (
+          ) : post.video_url ? (
             <video src={post.video_url} controls className="max-h-[480px] w-full" />
-          )}
-          {!post.image_url && !post.video_url && (
+          ) : post.media_status === "failed" ? (
+            <div className="flex h-40 w-full flex-col items-center justify-center gap-2 bg-[#1d222d]">
+              <AlertCircle className="h-5 w-5 text-destructive" />
+              <span className="text-sm text-muted-foreground">
+                Не удалось загрузить медиа
+              </span>
+            </div>
+          ) : (
             <div className="h-40 w-full bg-[#1d222d]" />
           )}
         </div>

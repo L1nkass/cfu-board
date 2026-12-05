@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { fetchUserPosts, qk } from "@/lib/queries";
-import type { SuccessResponse } from "@/lib/types";
+import type { Post, SuccessResponse } from "@/lib/types";
 
 export interface ProfileHead {
   id: number;
@@ -36,6 +36,14 @@ export function ProfileView({
   const { data: posts, isLoading } = useQuery({
     queryKey: qk.userPosts(profile.id),
     queryFn: () => fetchUserPosts(profile.id),
+    // Пока медиа хотя бы одного поста обрабатывается — подтягиваем обновления,
+    // чтобы карточка автоматически сменила плейсхолдер на готовый файл.
+    refetchInterval: (query) => {
+      const data = query.state.data as Post[] | undefined;
+      return data?.some((post) => post.media_status === "processing")
+        ? 3000
+        : false;
+    },
   });
 
   const resend = async () => {

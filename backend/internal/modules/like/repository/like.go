@@ -68,7 +68,7 @@ func (r *Repository) RemoveLike(ctx context.Context, postID, userID int) (int, e
 func (r *Repository) GetPostWithLikes(ctx context.Context, postID, viewerID int) (*models.Post, error) {
 	query := `
 		SELECT p.id, p.author_id, u.username, COALESCE(u.avatar_url, ''),
-		       p.title, p.content, p.image_url, p.video_url,
+		       p.title, p.content, p.image_url, p.video_url, p.media_status,
 		       p.status, p.rejection_reason, p.moderated_by, p.moderated_at,
 			(SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id),
 			EXISTS (SELECT 1 FROM post_likes pl WHERE pl.post_id = p.id AND pl.user_id = $2),
@@ -90,7 +90,7 @@ func (r *Repository) GetPostWithLikes(ctx context.Context, postID, viewerID int)
 	)
 	err := r.pool.QueryRow(ctx, query, postID, viewerID).Scan(
 		&p.ID, &p.AuthorID, &p.AuthorName, &p.AuthorAvatar,
-		&p.Title, &p.Content, &imageURL, &videoURL,
+		&p.Title, &p.Content, &imageURL, &videoURL, &p.MediaStatus,
 		&p.Status, &reason, &modBy, &modAt,
 		&p.LikesCount, &p.LikedByMe, &p.CommentsCount,
 		&p.ViewsCount,

@@ -22,6 +22,7 @@ import (
 	"cfu-board/internal/platform/config"
 	"cfu-board/internal/platform/middleware"
 	"cfu-board/internal/platform/storage"
+	"cfu-board/internal/platform/worker"
 )
 
 // chain оборачивает h middleware в порядке перечисления:
@@ -45,6 +46,7 @@ func NewRouter(
 	pool *pgxpool.Pool,
 	cfg *config.Config,
 	store storage.Storage,
+	mediaWorker *worker.MediaWorker,
 ) http.Handler {
 	mux := http.NewServeMux()
 
@@ -106,6 +108,13 @@ func NewRouter(
 	mux.Handle("GET /posts", chain(
 		postHandler.ListPostsHandler(),
 		optionalAuth,
+	))
+	// Создание поста без медиа — мгновенный JSON-запрос. Медиа догружается
+	// отдельным POST /posts/{id}/media (регистрируется на корневом mux ниже,
+	// чтобы идти мимо глобального Timeout).
+	mux.Handle("POST /posts", chain(
+		postHandler.CreatePostJSONHandler(),
+		auth,
 	))
 	// POST /posts/create регистрируется в КОНЦЕ NewRouter на отдельном
 	// корневом mux со своим UploadTimeout (мимо глобального Timeout).
@@ -188,6 +197,7 @@ func NewRouter(
 	requestTimeout := 60 * time.Second
 	uploadTimeout := 15 * time.Minute
 	allowedOrigins := []string{"*"}
+	mediaTmpDir := ""
 	if cfg != nil {
 		if cfg.HTTP.RequestTimeout > 0 {
 			requestTimeout = cfg.HTTP.RequestTimeout
@@ -198,17 +208,30 @@ func NewRouter(
 		if len(cfg.HTTP.AllowedOrigins) > 0 {
 			allowedOrigins = cfg.HTTP.AllowedOrigins
 		}
+		mediaTmpDir = cfg.MediaTmpDir
 	}
 
 	uploadHandler := chain(
-		postHandler.CreatePostMultipartHandler(store),
-		auth,
+		postHandler.CreatePostMultipartHandler(store, mediaWorker, mediaTmpDir),
 		middleware.Recover,
 		middleware.RequestID,
 		middleware.AccessLogger,
 		middleware.SecurityHeaders,
 		middleware.CORS(allowedOrigins),
 		middleware.Timeout(uploadTimeout),
+		auth,
+	)
+	// Догрузка медиа к уже созданному посту: тоже долгий запрос, поэтому идёт
+	// мимо глобального RequestTimeout со своим UploadTimeout.
+	mediaUploadHandler := chain(
+		postHandler.UploadPostMediaHandler(mediaWorker, mediaTmpDir),
+		middleware.Recover,
+		middleware.RequestID,
+		middleware.AccessLogger,
+		middleware.SecurityHeaders,
+		middleware.CORS(allowedOrigins),
+		middleware.Timeout(uploadTimeout),
+		auth,
 	)
 	//mux.Handle("POST /posts/create", uploadHandler) — регистрируется ниже
 	// на ОТДЕЛЬНОМ mux без глобального Timeout (см. конец функции).
@@ -228,6 +251,7 @@ func NewRouter(
 	// ушёл бы в global и был бы прибит RequestTimeout.
 	root := http.NewServeMux()
 	root.Handle("POST /posts/create", uploadHandler)
+	root.Handle("POST /posts/{id}/media", mediaUploadHandler)
 	root.Handle("/", global)
 	return root
 }

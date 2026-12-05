@@ -34,6 +34,13 @@ export function PostGrid({
     initialData: initialData
       ? { pages: [initialData], pageParams: [0] }
       : undefined,
+    // Обновляем ленту, пока где-то в ней обрабатывается медиа.
+    refetchInterval: (query) => {
+      const hasProcessing = query.state.data?.pages.some((page) =>
+        page.some((post) => post.media_status === "processing"),
+      );
+      return hasProcessing ? 3000 : false;
+    },
   });
 
   if (isLoading) {

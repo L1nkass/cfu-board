@@ -10,16 +10,39 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// CreatePostWithMedia сохраняет публикацию вместе со ссылками на медиафайлы.
-// Новый пост создаётся со статусом Pending (на модерации) и НЕ попадает в общую
-// ленту, пока админ не одобрит его. Возвращает ID созданной публикации.
-func (r *Repository) CreatePostWithMedia(ctx context.Context, authorID int, title, content, imageURL, videoURL string) (int, error) {
-	query := `INSERT INTO posts (author_id, title, content, image_url, video_url, status)
-		VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`
+// CreatePost сохраняет публикацию. Новый пост создаётся со статусом Pending
+// (на модерации) и НЕ попадает в общую ленту, пока админ не одобрит его.
+// mediaStatus фиксирует состояние медиа: 'none' — без вложений, 'processing' —
+// файлы будут догружены в фоне. Возвращает ID созданной публикации.
+func (r *Repository) CreatePost(ctx context.Context, authorID int, title, content, mediaStatus string) (int, error) {
+	query := `INSERT INTO posts (author_id, title, content, status, media_status)
+		VALUES ($1, $2, $3, $4, $5) RETURNING id`
 	var id int
 	err := r.pool.QueryRow(ctx, query, authorID, title, content,
-		sqlNullString(imageURL), sqlNullString(videoURL), models.PostStatusPending).Scan(&id)
+		models.PostStatusPending, mediaStatus).Scan(&id)
 	return id, err
+}
+
+// UpdatePostMedia обновляет ссылки на медиафайлы и статус их обработки.
+// Используется фоновым воркером после сжатия и загрузки в S3. Пустой URL
+// означает «эту часть не трогать»: так частичный успех (например, картинка
+// загрузилась, видео — нет) сохраняется при повторных попытках.
+func (r *Repository) UpdatePostMedia(ctx context.Context, postID int, imageURL, videoURL, mediaStatus string) error {
+	query := `UPDATE posts
+		SET image_url = COALESCE(NULLIF($1, ''), image_url),
+		    video_url = COALESCE(NULLIF($2, ''), video_url),
+		    media_status = $3,
+		    updated_at = NOW()
+		WHERE id = $4`
+	_, err := r.pool.Exec(ctx, query, imageURL, videoURL, mediaStatus, postID)
+	return err
+}
+
+// SetPostMediaStatus обновляет только статус обработки медиа публикации.
+func (r *Repository) SetPostMediaStatus(ctx context.Context, postID int, status string) error {
+	query := `UPDATE posts SET media_status = $1, updated_at = NOW() WHERE id = $2`
+	_, err := r.pool.Exec(ctx, query, status, postID)
+	return err
 }
 
 // Вспомогательная функция для корректного сохранения NULL в базу, если медиа нет
@@ -36,7 +59,7 @@ func sqlNullString(s string) any {
 // модерации: он должен находить пост независимо от pending/approved/rejected,
 // а решение о видимости принимают вызывающие хендлеры.
 func (r *Repository) GetPostByID(ctx context.Context, id int) (*models.Post, error) {
-	query := `SELECT id, author_id, title, content, image_url, video_url,
+	query := `SELECT id, author_id, title, content, image_url, video_url, media_status,
 		status, rejection_reason, moderated_by, moderated_at, views_count, created_at, updated_at
 		FROM posts WHERE id = $1 LIMIT 1`
 
@@ -50,7 +73,7 @@ func (r *Repository) GetPostByID(ctx context.Context, id int) (*models.Post, err
 	)
 	err := r.pool.QueryRow(ctx, query, id).Scan(
 		&p.ID, &p.AuthorID, &p.Title, &p.Content,
-		&imageURL, &videoURL,
+		&imageURL, &videoURL, &p.MediaStatus,
 		&p.Status, &reason, &modBy, &modAt, &p.ViewsCount,
 		&p.CreatedAt, &p.UpdatedAt,
 	)
@@ -95,7 +118,7 @@ func (r *Repository) CountPostsByAuthor(ctx context.Context, authorID, viewerID 
 // Видимость (approved OR свой) накладывает вызывающий код через WHERE.
 const postsFeedSelect = `
 	SELECT p.id, p.author_id, u.username, COALESCE(u.avatar_url, ''),
-	       p.title, p.content, p.image_url, p.video_url,
+	       p.title, p.content, p.image_url, p.video_url, p.media_status,
 	       p.status, p.rejection_reason, p.moderated_by, p.moderated_at,
 	       (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id),
 	       EXISTS (SELECT 1 FROM post_likes pl WHERE pl.post_id = p.id AND pl.user_id = $1),
@@ -160,7 +183,7 @@ func (r *Repository) listPostsFeed(ctx context.Context, viewerID, limit, offset,
 // переиспользовать scanFeedRow.
 const postsModerationSelect = `
 	SELECT p.id, p.author_id, u.username, COALESCE(u.avatar_url, ''),
-	       p.title, p.content, p.image_url, p.video_url,
+	       p.title, p.content, p.image_url, p.video_url, p.media_status,
 	       p.status, p.rejection_reason, p.moderated_by, p.moderated_at,
 	       (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id),
 	       FALSE,
@@ -245,7 +268,7 @@ func scanFeedRow(rows pgx.Rows) (models.Post, error) {
 	)
 	err := rows.Scan(
 		&p.ID, &p.AuthorID, &p.AuthorName, &p.AuthorAvatar,
-		&p.Title, &p.Content, &imageURL, &videoURL,
+		&p.Title, &p.Content, &imageURL, &videoURL, &p.MediaStatus,
 		&p.Status, &reason, &modBy, &modAt,
 		&p.LikesCount, &p.LikedByMe, &p.CommentsCount,
 		&p.ViewsCount,

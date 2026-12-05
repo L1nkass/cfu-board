@@ -56,7 +56,7 @@ npx @openapitools/openapi-generator-cli generate \
 - `image` (файл, необязательно) — JPG/PNG/WEBP
 - `video` (файл, необязательно) — MP4/MOV/AVI
 
-Общий лимит запроса — 500 МБ. Нужен заголовок `Authorization: Bearer <access_token>`.
+Лимит размера одного файла — 25 МБ (общий лимит запроса — 60 МБ). Перед отправкой в S3 изображения и видео сжимаются. Нужен заголовок `Authorization: Bearer <access_token>`.
 
 Пример (fetch):
 ```ts

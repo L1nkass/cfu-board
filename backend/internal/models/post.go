@@ -12,6 +12,18 @@ const (
 	PostStatusRejected = "rejected"
 )
 
+// Статусы обработки медиа публикации.
+//   - MediaStatusNone       — медиа не прикреплялось;
+//   - MediaStatusProcessing — файлы загружены и обрабатываются воркером;
+//   - MediaStatusReady      — медиа доступны по URL;
+//   - MediaStatusFailed     — обработка не удалась после всех попыток.
+const (
+	MediaStatusNone       = "none"
+	MediaStatusProcessing = "processing"
+	MediaStatusReady      = "ready"
+	MediaStatusFailed     = "failed"
+)
+
 // Post описывает монументальную модель публикации/объявления на CFU-Board.
 // LikesCount/LikedByMe заполняются только при выдаче через GET /posts/{id},
 // GET /posts и GET /users/{id}/posts (GetPostWithLikes/ListPostsWithLikes);
@@ -31,6 +43,7 @@ type Post struct {
 	Content         string     `json:"content"`
 	ImageURL        string     `json:"image_url,omitempty"` // omitempty скроет поле в JSON, если медиа нет
 	VideoURL        string     `json:"video_url,omitempty"`
+	MediaStatus     string     `json:"media_status"`               // none | processing | ready | failed
 	Status          string     `json:"status"`                     // pending | approved | rejected
 	RejectionReason string     `json:"rejection_reason,omitempty"` // причина отказа (для rejected)
 	ModeratedBy     *int       `json:"moderated_by,omitempty"`     // id админа, принявшего решение

@@ -2,6 +2,8 @@
 
 export type PostStatus = "pending" | "approved" | "rejected";
 
+export type MediaStatus = "none" | "processing" | "ready" | "failed";
+
 export interface Post {
   id: number;
   author_id: number;
@@ -11,6 +13,7 @@ export interface Post {
   content: string;
   image_url?: string;
   video_url?: string;
+  media_status: MediaStatus;
   likes_count: number;
   liked_by_me: boolean;
   comments_count: number;
@@ -75,6 +78,13 @@ export interface RefreshResponse {
 
 export interface SuccessResponse {
   message: string;
+}
+
+/** Ответ POST /posts — создание публикации. */
+export interface CreatePostResponse {
+  status: string;
+  post_id: number;
+  media_status: MediaStatus;
 }
 
 export interface ModerationResponse {

@@ -28,6 +28,9 @@ type Config struct {
 	Verification VerificationConfig
 	SMTP         SMTPConfig
 	Storage      StorageConfig
+	// MediaTmpDir — каталог для временных файлов медиа, которые ждут фоновой
+	// обработки. По умолчанию — системный temp (os.TempDir()).
+	MediaTmpDir string
 	// PublicBaseURL — внешний адрес сервиса (схема+хост), используется для
 	// генерации абсолютных ссылок (например, в письмах верификации).
 	// За реверс-прокси отличается от слушающего адреса HTTP.
@@ -141,6 +144,7 @@ func Load() (*Config, error) {
 			UseSSL:        getEnvBool("MINIO_USE_SSL", false),
 			PublicBaseURL: strings.TrimRight(getEnv("MINIO_PUBLIC_URL", ""), "/"),
 		},
+		MediaTmpDir: getEnv("MEDIA_TMP_DIR", os.TempDir()),
 	}
 
 	if err := cfg.Validate(); err != nil {

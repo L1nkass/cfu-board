@@ -461,6 +461,77 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
+    post:
+      tags: [posts]
+      summary: Создание публикации (без медиа)
+      description: |
+        Создаёт публикацию мгновенно, без передачи файлов. Требуется авторизация
+        и подтверждённый email.
+
+        Если планируется прикрепить медиа, передайте `has_media: true` — пост
+        создастся со статусом `media_status: processing`, после чего файлы
+        нужно догрузить через `POST /posts/{id}/media`. Загрузка медиа идёт
+        отдельным запросом и не блокирует создание публикации.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, content]
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                  example: Продам велосипед
+                content:
+                  type: string
+                  maxLength: 10000
+                  example: Состояние отличное, пробег малый.
+                has_media:
+                  type: boolean
+                  description: Будут ли медиафайлы догружены отдельным запросом
+                  default: false
+      responses:
+        '201':
+          description: Публикация создана
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  post_id:
+                    type: integer
+                    example: 42
+                  media_status:
+                    type: string
+                    enum: [none, processing]
+                    example: processing
+        '400':
+          description: Ошибка валидации полей
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Требуется авторизация / недействителен токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Email не подтверждён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /posts/create:
     post:
@@ -473,9 +544,10 @@ paths:
 
         **Тип запроса:** `multipart/form-data`.
 
-        **Ограничения:** общий размер до 500 МБ. Допустимые форматы —
+        **Ограничения:** размер одного файла до 25 МБ (общий лимит запроса — 60 МБ). Допустимые форматы —
         изображения: JPG/PNG/WEBP; видео: MP4/MOV/AVI (проверяется реальное
-        содержимое файла, а не только расширение).
+        содержимое файла, а не только расширение). Перед сохранением в S3
+        изображения и видео автоматически сжимаются.
 
         **Хранилище:** медиа сохраняется в объектное хранилище (MinIO).
         Сохранённые ссылки на файлы (`image_url`/`video_url`) — абсолютные URL,
@@ -532,6 +604,92 @@ paths:
                 $ref: '#/components/schemas/Error'
         '413':
           description: Превышен лимит размера запроса (500 МБ)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /posts/{id}/media:
+    post:
+      tags: [posts]
+      summary: Догрузка медиа к публикации
+      description: |
+        Загружает изображение и/или видео к уже созданной публикации.
+        Доступно только автору поста. Ответ приходит сразу (`202 Accepted`):
+        файлы сохраняются во временное хранилище и обрабатываются фоновым
+        воркером (сжатие + загрузка в S3). Готовность медиа отражается в поле
+        `media_status` публикации (`processing` → `ready` или `failed`).
+
+        **Тип запроса:** `multipart/form-data`. Поля: `image` и/или `video`.
+
+        **Ограничения:** 25 МБ на файл, 60 МБ на запрос. Изображения —
+        JPG/PNG/WEBP; видео — MP4/MOV/AVI (проверяется реальное содержимое).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID публикации
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: Изображение (JPG/PNG/WEBP), необязательно
+                video:
+                  type: string
+                  format: binary
+                  description: Видео (MP4/MOV/AVI), необязательно
+      responses:
+        '202':
+          description: Медиа принято в фоновую обработку
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  post_id:
+                    type: integer
+                    example: 42
+                  job_id:
+                    type: integer
+                    example: 7
+                  media_status:
+                    type: string
+                    example: processing
+        '400':
+          description: Нет медиафайла или файл не прошёл проверку
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Требуется авторизация / недействителен токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Публикация принадлежит другому пользователю
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Публикация не найдена
           content:
             application/json:
               schema:
@@ -1266,6 +1424,14 @@ components:
           type: string
           description: Абсолютный URL видео (может отсутствовать)
           example: https://cdn.example.com/vid/abc.mp4
+        media_status:
+          type: string
+          description: |
+            Статус обработки медиа: `none` — вложений нет, `processing` — файлы
+            загружаются/сжимаются, `ready` — медиа готово, `failed` — обработка
+            не удалась.
+          enum: [none, processing, ready, failed]
+          example: ready
         likes_count:
           type: integer
           description: Количество лайков поста

@@ -66,6 +66,7 @@ export type PostValues = z.infer<typeof postSchema>;
 export type CommentValues = z.infer<typeof commentSchema>;
 export type RejectValues = z.infer<typeof rejectSchema>;
 
-// Допустимые типы медиа (проверяется и содержимое на бэкенде).
+// Допустимые типы и размер медиа (проверяется и на бэкенде).
+export const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 МБ
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/x-msvideo"];

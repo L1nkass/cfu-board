@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CommentsLink } from "@/components/comments-link";
 import { LikeButton } from "@/components/like-button";
@@ -31,7 +32,14 @@ export function PostCard({ post }: { post: Post }) {
         className="absolute inset-x-0 top-0 z-10 block h-[70%] overflow-hidden"
         aria-label={post.title}
       >
-        {post.image_url ? (
+        {post.media_status === "processing" ? (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#1d222d] p-6 dark:bg-[#1d222d]">
+            <Loader2 className="h-6 w-6 animate-spin text-[#ffe066]" />
+            <span className="text-sm text-muted-foreground">
+              Медиа загружается…
+            </span>
+          </div>
+        ) : post.image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={post.image_url}
@@ -46,6 +54,13 @@ export function PostCard({ post }: { post: Post }) {
             muted
             preload="metadata"
           />
+        ) : post.media_status === "failed" ? (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#1d222d] p-6 dark:bg-[#1d222d]">
+            <AlertCircle className="h-5 w-5 text-destructive" />
+            <span className="text-center text-sm text-muted-foreground">
+              Медиа не загрузилось
+            </span>
+          </div>
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-[#1d222d] p-6 dark:bg-[#1d222d]">
             <span className="line-clamp-3 text-center text-lg font-semibold text-muted-foreground">
