@@ -1,19 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LogOut, ShieldCheck, User as UserIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -79,14 +70,8 @@ function ThemeToggle() {
 }
 
 export function SiteHeader() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading } = useAuth();
   const pathname = usePathname();
-  const router = useRouter();
-
-  const handleLogout = async () => {
-    await logout();
-    router.push("/");
-  };
 
   const navLink = (href: string, label: string) => (
     <Link
@@ -114,48 +99,21 @@ export function SiteHeader() {
 
         {!loading &&
           (user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Профиль"
-                  className="ml-1 cursor-pointer rounded-full border-4 border-[#272e3e] bg-secondary outline-none transition-transform hover:scale-105"
-                >
-                  <Avatar className="h-[52px] w-[52px]">
-                    <AvatarImage
-                      src={user.avatar_url || undefined}
-                      alt={user.username}
-                    />
-                    <AvatarFallback className="bg-[#272e3e] text-lg text-foreground">
-                      {user.username.slice(0, 1).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuLabel>
-                  <div className="flex flex-col">
-                    <span>{user.username}</span>
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {user.email}
-                    </span>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => router.push("/profile")}>
-                  <UserIcon /> Мой профиль
-                </DropdownMenuItem>
-                {user.is_admin && (
-                  <DropdownMenuItem onClick={() => router.push("/admin")}>
-                    <ShieldCheck /> Модерация
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout}>
-                  <LogOut /> Выйти
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Link
+              href="/profile"
+              className="ml-1 cursor-pointer rounded-full border-4 border-[#272e3e] bg-secondary outline-none transition-transform hover:scale-105"
+              aria-label="Профиль"
+            >
+              <Avatar className="h-[52px] w-[52px]">
+                <AvatarImage
+                  src={user.avatar_url || undefined}
+                  alt={user.username}
+                />
+                <AvatarFallback className="bg-[#272e3e] text-lg text-foreground">
+                  {user.username.slice(0, 1).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+            </Link>
           ) : (
             <div className="ml-1 flex items-center gap-2">
               <Button

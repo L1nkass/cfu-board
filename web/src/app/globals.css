@@ -262,49 +262,28 @@
   }
 }
 
-/* Профиль — макет с двумя колонками для страницы аккаунта */
+/* Профиль — макет страницы аккаунта (только правая панель) */
 .account-profile-layout {
   min-height: calc(100vh - 80px);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) min(25vw, 380px);
-  align-items: start;
   padding: 18px 0 40px;
 }
 
-.account-profile-feed {
-  width: min(62vw, 760px);
-  max-width: calc(100% - 40px);
-  margin: 0 auto;
-}
-
 .account-profile-panel {
-  position: sticky;
+  position: fixed;
   top: 80px;
-  min-height: calc(100vh - 80px);
-  background: rgba(34, 38, 51, .98);
+  right: 0;
+  bottom: 0;
+  width: 25%;
+  max-width: 1000px;
+  background: rgba(34, 38, 51, 0.98);
   border-left: 4px solid #323b4f;
-  box-shadow: 0 22px 27px rgba(0, 0, 0, .5);
+  box-shadow: 0 22px 27px rgba(0, 0, 0, 0.5);
   padding: 24px 22px;
   box-sizing: border-box;
+  text-align: center;
+  overflow-y: auto;
 }
 
 .account-profile-avatar {
-  box-shadow: inset 0 22px 27px rgba(0, 0, 0, .5);
-}
-
-@media (max-width: 900px) {
-  .account-profile-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .account-profile-panel {
-    position: relative;
-    top: auto;
-    grid-row: 1;
-    min-height: 220px;
-  }
-
-  .account-profile-feed {
-    width: calc(100% - 32px);
-  }
+  box-shadow: inset 0 22px 27px rgba(0, 0, 0, 0.5);
 }
