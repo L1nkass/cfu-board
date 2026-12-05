@@ -82,3 +82,10 @@ func (r *UserRepository) UpdateVerificationStatus(ctx context.Context, id int, s
 	_, err := r.pool.Exec(ctx, query, status, id)
 	return err
 }
+
+// UpdateAvatarURL сохраняет URL аватара пользователя в базе данных.
+func (r *UserRepository) UpdateAvatarURL(ctx context.Context, id int, url string) error {
+	query := `UPDATE users SET avatar_url = $1, updated_at = NOW() WHERE id = $2;`
+	_, err := r.pool.Exec(ctx, query, url, id)
+	return err
+}

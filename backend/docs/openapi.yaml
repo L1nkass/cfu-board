@@ -177,6 +177,72 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /users/me/avatar:
+    patch:
+      tags: [users]
+      summary: Установка аватара текущего пользователя
+      description: |
+        Загружает аватар текущего авторизованного пользователя.
+        Требует заголовок `Authorization: Bearer <token>`.
+
+        **Тип запроса:** `multipart/form-data` с полем `avatar`.
+
+        **Ограничения:** размер файла до 5 МБ. Допустимые форматы —
+        изображения: JPG/PNG/WEBP (проверяется реальное содержимое
+        файла, а не только расширение). Перед сохранением в S3
+        изображение сжимается.
+
+        При повторной загрузке предыдущий аватар удаляется из хранилища.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: Изображение аватара (JPG/PNG/WEBP), максимум 5 МБ
+      responses:
+        '200':
+          description: Аватар успешно установлен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  avatar_url:
+                    type: string
+                    description: Публичный URL установленного аватара
+                    example: http://localhost:9000/cfu-board/avatars/7_1234567890.jpg
+        '400':
+          description: Ошибка валидации полей или файла
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Требуется авторизация / недействителен токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /register:
     post:
       tags: [auth]

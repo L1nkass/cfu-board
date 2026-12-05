@@ -90,6 +90,10 @@ func NewRouter(
 		userHandler.GetMyProfileHandler(),
 		auth,
 	))
+	mux.Handle("PATCH /users/me/avatar", chain(
+		userHandler.SetAvatarHandler(store),
+		auth,
+	))
 	mux.Handle("GET /users/{id}", chain(
 		userHandler.GetUserProfileHandler(),
 		optionalAuth,

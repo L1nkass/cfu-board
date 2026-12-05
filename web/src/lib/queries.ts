@@ -1,5 +1,6 @@
-import { api } from "./api";
+import { api, apiUpload } from "./api";
 import type {
+  AvatarUploadResponse,
   Comment,
   LikeResponse,
   ModerationResponse,
@@ -99,5 +100,12 @@ export function moderate(
   return api<ModerationResponse>(`/admin/posts/${id}/${action}`, {
     method: "POST",
     json: reason ? { reason } : {},
+  });
+}
+
+/** Загрузка аватара текущего пользователя (PATCH /users/me/avatar). */
+export function uploadAvatar(formData: FormData): Promise<AvatarUploadResponse> {
+  return apiUpload<AvatarUploadResponse>("/users/me/avatar", formData, {
+    method: "PATCH",
   });
 }

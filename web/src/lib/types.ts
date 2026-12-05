@@ -80,6 +80,12 @@ export interface SuccessResponse {
   message: string;
 }
 
+/** Ответ PATCH /users/me/avatar — установка аватара. */
+export interface AvatarUploadResponse {
+  status: string;
+  avatar_url: string;
+}
+
 /** Ответ POST /posts — создание публикации. */
 export interface CreatePostResponse {
   status: string;

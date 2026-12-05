@@ -1,7 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, ShieldCheck } from "lucide-react";
+import { useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BadgeCheck, ShieldCheck, Upload, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PostCard } from "@/components/post-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -9,9 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import { fetchUserPosts, qk } from "@/lib/queries";
+import { fetchUserPosts, qk, uploadAvatar } from "@/lib/queries";
 import type { Post, SuccessResponse } from "@/lib/types";
 
 export interface ProfileHead {
@@ -33,6 +35,11 @@ export function ProfileView({
   profile: ProfileHead;
   isOwn?: boolean;
 }) {
+  const queryClient = useQueryClient();
+  const { reloadUser } = useAuth();
+  const [uploading, setUploading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+
   const { data: posts, isLoading } = useQuery({
     queryKey: qk.userPosts(profile.id),
     queryFn: () => fetchUserPosts(profile.id),
@@ -59,17 +66,61 @@ export function ProfileView({
     }
   };
 
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadAvatarFile(file);
+  };
+
+  const uploadAvatarFile = async (file: File) => {
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("avatar", file);
+
+      await uploadAvatar(formData);
+
+      await reloadUser();
+      queryClient.invalidateQueries({ queryKey: qk.userPosts(profile.id) });
+      toast.success("Аватар обновлён");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Не удалось обновить аватар",
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const avatarButton = (
+    <button
+      onClick={() => fileInput.current?.click()}
+      disabled={!isOwn || uploading}
+      aria-label="Сменить аватар"
+      className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-2 ring-background transition-opacity disabled:opacity-50 disabled:pointer-events-none hover:opacity-90"
+    >
+      {uploading ? (
+        <Loader2 className="h-3 w-3 animate-spin" />
+      ) : (
+        <Upload className="h-3 w-3" />
+      )}
+    </button>
+  );
+
   return (
     <main className="account-profile-layout relative z-10">
       <div className="account-profile-feed">
         <section className="rounded-[20px] bg-card p-5 shadow-[0_22px_27px_rgba(0,0,0,0.5)]">
           <div className="flex flex-wrap items-center gap-5">
-            <Avatar className="account-profile-avatar h-20 w-20 border-4 border-[#323b4f]">
-              <AvatarImage src={profile.avatar_url || undefined} />
-              <AvatarFallback className="bg-[#272e3e] text-2xl">
-                {profile.username.slice(0, 1).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
+            <div className="relative group">
+              <Avatar className="account-profile-avatar h-20 w-20 border-4 border-[#323b4f]">
+                <AvatarImage src={profile.avatar_url || undefined} />
+                <AvatarFallback className="bg-[#272e3e] text-2xl">
+                  {profile.username.slice(0, 1).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              {isOwn && avatarButton}
+            </div>
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-bold">{profile.username}</h1>
@@ -142,12 +193,26 @@ export function ProfileView({
       </div>
 
       <aside className="account-profile-panel text-center" aria-label="Панель профиля">
-        <Avatar className="account-profile-avatar mx-auto h-[120px] w-[120px] border-4 border-[#323b4f]">
-          <AvatarImage src={profile.avatar_url || undefined} alt={profile.username} />
-          <AvatarFallback className="bg-[#272e3e] text-4xl">
-            {profile.username.slice(0, 1).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
+        <div className="relative inline-block">
+          <Avatar className="account-profile-avatar mx-auto h-[120px] w-[120px] border-4 border-[#323b4f]">
+            <AvatarImage src={profile.avatar_url || undefined} alt={profile.username} />
+            <AvatarFallback className="bg-[#272e3e] text-4xl">
+              {profile.username.slice(0, 1).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          {isOwn && (
+            <div className="absolute bottom-0 right-0 mt-2">
+              {avatarButton}
+            </div>
+          )}
+        </div>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          onChange={handleFileSelect}
+        />
         <h2 className="mt-4 text-[clamp(2rem,2.3vw,2.8rem)] leading-tight font-bold">
           {profile.username}
         </h2>
