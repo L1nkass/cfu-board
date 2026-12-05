@@ -643,10 +643,12 @@ func ListPostsHandler() http.HandlerFunc {
 }
 
 // DeletePostHandler обрабатывает удаление публикации по её ID (DELETE /posts/{id}).
-// Удалить пост может только его автор: ID пользователя берётся из JWT-контекста и
-// сверяется с автором поста и в приложении (для понятного 403), и в самом
-// SQL-запросе (атомарная защита от гонок). После удаления записи из хранилища
-// удаляются связанные медиафайлы, чтобы не оставлять мусор.
+// Удалить пост может его автор или администратор. ID пользователя берётся из
+// JWT-контекста: при совпадении с автором поста удаление разрешается, иначе
+// проверяется флаг is_admin пользователя в БД — только админ может удалить
+// чужую публикацию. Проверка прав дублируется в SQL (атомарная защита от гонок).
+// После удаления записи из хранилища удаляются связанные медиафайлы, чтобы не
+// оставлять мусор.
 func DeletePostHandler(store storage.Storage) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodDelete {
@@ -660,13 +662,14 @@ func DeletePostHandler(store storage.Storage) http.HandlerFunc {
 			return
 		}
 
-		authorID, ok := r.Context().Value(middleware.UserIDKey).(int)
+		userID, ok := r.Context().Value(middleware.UserIDKey).(int)
 		if !ok {
 			middleware.RespondWithError(w, http.StatusUnauthorized, "Требуется авторизация")
 			return
 		}
 
 		postRepo := repository.NewRepository(database.GlobalPool)
+		userRepo := userrepo.NewUserRepository(database.GlobalPool)
 		dbCtx, cancel := context.WithTimeout(r.Context(), middleware.DbOpTimeout)
 		defer cancel()
 
@@ -683,9 +686,24 @@ func DeletePostHandler(store storage.Storage) http.HandlerFunc {
 			return
 		}
 
-		if post.AuthorID != authorID {
-			middleware.RespondWithError(w, http.StatusForbidden, "Удалить публикацию может только её автор")
-			return
+		// Проверка прав: автор удаляет свою публикацию, иначе — только админ
+		// может удалить чужую.
+		isAuthor := post.AuthorID == userID
+		if !isAuthor {
+			actor, err := userRepo.GetByID(dbCtx, userID)
+			if err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					middleware.RespondWithError(w, http.StatusNotFound, "Пользователь не найден")
+					return
+				}
+				slog.Error("не удалось загрузить пользователя для проверки прав", "user_id", userID, "error", err)
+				middleware.RespondWithError(w, http.StatusInternalServerError, "Ошибка сервера при проверке прав доступа")
+				return
+			}
+			if !actor.IsAdmin {
+				middleware.RespondWithError(w, http.StatusForbidden, "Удалить публикацию может только её автор или администратор")
+				return
+			}
 		}
 
 		// Если у поста ещё есть незавершённая задача обработки медиа, удаляем
@@ -694,10 +712,16 @@ func DeletePostHandler(store storage.Storage) http.HandlerFunc {
 			removeTempFiles(job.ImagePath, job.VideoPath)
 		}
 
-		// Удаляем запись, ещё раз проверяя авторство прямо в SQL (защита от гонок).
-		deleted, err := postRepo.DeletePostByID(dbCtx, postID, authorID)
+		// Удаляем запись: для автора — с проверкой авторства в SQL (защита от
+		// гонок), для админа — по ID независимо от автора.
+		var deleted bool
+		if isAuthor {
+			deleted, err = postRepo.DeletePostByID(dbCtx, postID, userID)
+		} else {
+			deleted, err = postRepo.DeletePostByIDAdmin(dbCtx, postID)
+		}
 		if err != nil {
-			slog.Error("не удалось удалить пост из БД", "post_id", postID, "error", err)
+			slog.Error("не удалось удалить пост из БД", "post_id", postID, "user_id", userID, "error", err)
 			middleware.RespondWithError(w, http.StatusInternalServerError, "Ошибка удаления публикации")
 			return
 		}

@@ -99,6 +99,18 @@ func (r *Repository) DeletePostByID(ctx context.Context, id, authorID int) (bool
 	return res.RowsAffected() > 0, nil
 }
 
+// DeletePostByIDAdmin удаляет публикацию по её идентификатору независимо от
+// автора. Предназначено для администраторов. Возвращает false, если записи с
+// таким ID не нашлось.
+func (r *Repository) DeletePostByIDAdmin(ctx context.Context, id int) (bool, error) {
+	query := `DELETE FROM posts WHERE id = $1`
+	res, err := r.pool.Exec(ctx, query, id)
+	if err != nil {
+		return false, err
+	}
+	return res.RowsAffected() > 0, nil
+}
+
 // CountPostsByAuthor возвращает количество публикаций автора с тем же правилом
 // видимости, что и лента: чужие видят только approved, автор — все свои.
 // viewerID <= 0 — аноним (только одобренные).
