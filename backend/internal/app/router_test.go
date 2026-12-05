@@ -50,6 +50,7 @@ func TestRouter_Smoke(t *testing.T) {
 		// Users.
 		{http.MethodGet, "/users/abc", http.StatusBadRequest},
 		{http.MethodGet, "/users/abc/posts", http.StatusBadRequest},
+		{http.MethodGet, "/users/abc/stats", http.StatusBadRequest},
 		{http.MethodGet, "/users/me", http.StatusUnauthorized},
 		{http.MethodPatch, "/users/me/avatar", http.StatusUnauthorized}, // avatar требует авторизации
 		// Health и docs.

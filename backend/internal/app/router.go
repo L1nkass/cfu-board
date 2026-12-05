@@ -104,6 +104,13 @@ func NewRouter(
 		userHandler.ListUserPostsHandler(),
 		optionalAuth,
 	))
+	// Агрегированная статистика по публикациям автора (сумма лайков и
+	// комментариев). Сначала /users/me и /users/{id}, потом /users/{id}/posts
+	// и /users/{id}/stats — шаблоны не пересекаются.
+	mux.Handle("GET /users/{id}/stats", chain(
+		userHandler.GetUserStatsHandler(),
+		optionalAuth,
+	))
 
 	// --- Posts: лента, создание, просмотр, удаление ---
 	// Лента публичная, с опциональной персонализацией liked_by_me.

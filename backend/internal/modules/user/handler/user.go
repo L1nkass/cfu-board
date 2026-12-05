@@ -161,6 +161,77 @@ func GetUserProfileHandler() http.HandlerFunc {
 	}
 }
 
+// UserStats — агрегированная статистика по всем публикациям пользователя:
+// суммарное количество лайков и комментариев. Учитываются только посты,
+// видимые зрителю по правилу ленты (чужой профиль — только одобренные;
+// свой — все свои посты).
+type UserStats struct {
+	LikesCount    int `json:"likes_count"`
+	CommentsCount int `json:"comments_count"`
+}
+
+// GetUserStatsHandler обрабатывает GET /users/{id}/stats — суммарное количество
+// лайков и комментариев под всеми публикациями пользователя. Проверка видимости
+// повторяет правило ленты: чужие посты не видны (только approved), автор видит
+// все свои публикации. Доступно без авторизации (аноним видит статистику только
+// по одобренным постам автора). Несуществующий пользователь — 404.
+func GetUserStatsHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			middleware.RespondWithError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+			return
+		}
+
+		idParam := strings.TrimSpace(r.PathValue("id"))
+		userID, err := strconv.Atoi(idParam)
+		if err != nil || userID <= 0 {
+			middleware.RespondWithError(w, http.StatusBadRequest, "Некорректный идентификатор пользователя")
+			return
+		}
+
+		userRepo := repository.NewUserRepository(database.GlobalPool)
+
+		ctx, cancel := context.WithTimeout(r.Context(), profileOpTimeout)
+		defer cancel()
+
+		if _, err := userRepo.GetByID(ctx, userID); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				middleware.RespondWithError(w, http.StatusNotFound, "Пользователь не найден")
+				return
+			}
+			slog.Error("не удалось проверить пользователя для статистики", "user_id", userID, "error", err)
+			middleware.RespondWithError(w, http.StatusInternalServerError, "Ошибка сервера при загрузке статистики")
+			return
+		}
+
+		viewerID, _ := r.Context().Value(middleware.UserIDKey).(int)
+		postRepo := postrepo.NewRepository(database.GlobalPool)
+
+		likesCount, err := postRepo.CountLikesByAuthor(ctx, userID, viewerID)
+		if err != nil {
+			slog.Error("не удалось подсчитать лайки пользователя", "user_id", userID, "error", err)
+			middleware.RespondWithError(w, http.StatusInternalServerError, "Ошибка сервера при загрузке статистики")
+			return
+		}
+
+		commentsCount, err := postRepo.CountCommentsByAuthor(ctx, userID, viewerID)
+		if err != nil {
+			slog.Error("не удалось подсчитать комментарии пользователя", "user_id", userID, "error", err)
+			middleware.RespondWithError(w, http.StatusInternalServerError, "Ошибка сервера при загрузке статистики")
+			return
+		}
+
+		stats := UserStats{
+			LikesCount:    likesCount,
+			CommentsCount: commentsCount,
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(stats)
+	}
+}
+
 // ListUserPostsHandler обрабатывает GET /users/{id}/posts — публичную ленту
 // публикаций одного автора (новые сверху, limit/offset как в GET /posts).
 // При валидном токене liked_by_me персонализируется (OptionalAuthMiddleware),

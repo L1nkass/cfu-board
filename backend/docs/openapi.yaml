@@ -177,6 +177,60 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /users/{id}/stats:
+    get:
+      tags: [users]
+      summary: Суммарная статистика по публикациям пользователя
+      description: |
+        Возвращает общее количество лайков и комментариев под всеми
+        публикациями пользователя (сумма постов, видимых зрителю по правилу
+        ленты: чужие видят только одобренные, автор — все свои). Доступно без
+        авторизации; при валидном Bearer-токене статистика считается с учётом
+        прав зрителя.
+      security:
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор пользователя
+          schema:
+            type: integer
+            minimum: 1
+          example: 1
+      responses:
+        '200':
+          description: Суммарная статистика по публикациям пользователя
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [likes_count, comments_count]
+                properties:
+                  likes_count:
+                    type: integer
+                    description: Общее количество лайков под публикациями пользователя
+                    example: 123
+                  comments_count:
+                    type: integer
+                    description: Общее количество комментариев под публикациями пользователя
+                    example: 45
+        '400':
+          description: Некорректный идентификатор пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /users/me/avatar:
     patch:
       tags: [users]

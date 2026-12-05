@@ -112,6 +112,38 @@ func (r *Repository) CountPostsByAuthor(ctx context.Context, authorID, viewerID 
 	return count, nil
 }
 
+// CountLikesByAuthor возвращает суммарное количество лайков под всеми
+// публикациями автора, видимыми зрителю (по правилу ленты: чужие видят
+// только approved, автор — все свои посты).
+func (r *Repository) CountLikesByAuthor(ctx context.Context, authorID, viewerID int) (int, error) {
+	query := `
+		SELECT COUNT(pl.id)
+		FROM posts p
+		LEFT JOIN post_likes pl ON pl.post_id = p.id
+		WHERE p.author_id = $1 AND (p.status = 'approved' OR p.author_id = $2)`
+	var count int
+	if err := r.pool.QueryRow(ctx, query, authorID, viewerID).Scan(&count); err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
+// CountCommentsByAuthor возвращает суммарное количество комментариев под всеми
+// публикациями автора, видимыми зрителю (по правилу ленты: чужие видят
+// только approved, автор — все свои посты).
+func (r *Repository) CountCommentsByAuthor(ctx context.Context, authorID, viewerID int) (int, error) {
+	query := `
+		SELECT COUNT(c.id)
+		FROM posts p
+		LEFT JOIN comments c ON c.post_id = p.id
+		WHERE p.author_id = $1 AND (p.status = 'approved' OR p.author_id = $2)`
+	var count int
+	if err := r.pool.QueryRow(ctx, query, authorID, viewerID).Scan(&count); err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
 // postsFeedSelect — общий SELECT для выдачи постов с данными автора, полями
 // модерации, счётчиком лайков, признаком liked_by_me и счётчиком комментариев.
 // $1 — viewerID (<= 0 — аноним), дальше идут параметры фильтра/пагинации.
