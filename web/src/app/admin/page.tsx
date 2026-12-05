@@ -186,6 +186,7 @@ export default function AdminPage() {
               key={post.id}
               className="flex flex-col gap-4 rounded-[20px] bg-card p-5 shadow-[0_22px_27px_rgba(0,0,0,0.5)] sm:flex-row"
             >
+
               <div className="h-40 w-full shrink-0 overflow-hidden rounded-xl bg-[#1d222d] sm:h-28 sm:w-44">
                 {post.media_status === "processing" ? (
                   <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
@@ -201,7 +202,7 @@ export default function AdminPage() {
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                    без медиа
+
                   </div>
                 )}
               </div>

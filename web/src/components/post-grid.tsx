@@ -69,7 +69,13 @@ export function PostGrid({
   if (posts.length === 0) {
     return (
       <div className="py-16 text-center">
-        <p className="mb-6 text-lg text-muted-foreground">
+        <p
+          className={
+            emptyHint
+              ? "mb-6 text-lg text-muted-foreground"
+              : "text-lg text-muted-foreground"
+          }
+        >
           Здесь пока пусто — будьте первым!
         </p>
         {emptyHint}
