@@ -52,6 +52,13 @@
   --card-image-height: 68%;
   --card-avatar-size: 58px;
 
+  /* Карточка поста (перенесено из проекта в Downloads) */
+  --post-card: #1d2535;
+  --post-cover: #1f2a3b;
+  --post-stroke: #2c3a51;
+  --post-text: #eef1f6;
+  --post-muted: #9aa6ba;
+
   --radius: 12px;
 }
 
@@ -97,6 +104,13 @@
   --card-padding: 8px;
   --card-image-height: 68%;
   --card-avatar-size: 58px;
+
+  /* Карточка поста (перенесено из проекта в Downloads) */
+  --post-card: #1d2535;
+  --post-cover: #1f2a3b;
+  --post-stroke: #2c3a51;
+  --post-text: #eef1f6;
+  --post-muted: #9aa6ba;
 }
 
 @theme inline {
@@ -120,6 +134,12 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-grid-line: var(--grid-line);
+
+  --color-post-card: var(--post-card);
+  --color-post-cover: var(--post-cover);
+  --color-post-stroke: var(--post-stroke);
+  --color-post-text: var(--post-text);
+  --color-post-muted: var(--post-muted);
 
   --radius-sm: calc(var(--radius) - 6px);
   --radius-md: var(--radius);
