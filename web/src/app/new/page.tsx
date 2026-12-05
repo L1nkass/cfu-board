@@ -43,8 +43,8 @@ export default function NewPostPage() {
   const { start } = useUploads();
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
-  const [image, setImage] = useState<File | null>(null);
-  const [video, setVideo] = useState<File | null>(null);
+  const [media, setMedia] = useState<File | null>(null);
+  const [mediaKind, setMediaKind] = useState<"image" | "video" | null>(null);
 
   const form = useForm<PostValues>({
     resolver: zodResolver(postSchema),
@@ -63,14 +63,13 @@ export default function NewPostPage() {
     }
   }, [loading, user, router]);
 
-  const pickFile = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    kind: "image" | "video",
-  ) => {
+  const pickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
-    const allowed =
-      kind === "image" ? IMAGE_TYPES : VIDEO_TYPES;
-    if (file && !allowed.includes(file.type)) {
+    if (!file) return;
+    const isImage = file.type.startsWith("image/");
+    const allowed = isImage ? IMAGE_TYPES : VIDEO_TYPES;
+    const kind: "image" | "video" = isImage ? "image" : "video";
+    if (!allowed.includes(file.type)) {
       toast.error(
         kind === "image"
           ? "Изображение должно быть JPG, PNG или WEBP"
@@ -79,17 +78,18 @@ export default function NewPostPage() {
       e.target.value = "";
       return;
     }
-    if (file && file.size > MAX_FILE_SIZE) {
+    if (file.size > MAX_FILE_SIZE) {
       toast.error("Размер файла не должен превышать 25 МБ");
       e.target.value = "";
       return;
     }
-    kind === "image" ? setImage(file) : setVideo(file);
+    setMedia(file);
+    setMediaKind(kind);
   };
 
   const onSubmit = async (values: PostValues) => {
     setServerError(null);
-    const files = [image, video].filter((file): file is File => file !== null);
+    const files = media ? [media] : [];
     try {
       // 1. Мгновенно создаём пост (без файлов) — ответ приходит сразу.
       const created = await api<CreatePostResponse>("/posts", {
@@ -168,26 +168,25 @@ export default function NewPostPage() {
                 )}
               />
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormItem>
-                  <FormLabel>Изображение (необязательно)</FormLabel>
-                  <Input
-                    type="file"
-                    accept={IMAGE_TYPES.join(",")}
-                    onChange={(e) => pickFile(e, "image")}
-                  />
-                  <FormDescription>JPG, PNG или WEBP (до 25 МБ)</FormDescription>
-                </FormItem>
-                <FormItem>
-                  <FormLabel>Видео (необязательно)</FormLabel>
-                  <Input
-                    type="file"
-                    accept={VIDEO_TYPES.join(",")}
-                    onChange={(e) => pickFile(e, "video")}
-                  />
-                  <FormDescription>MP4, MOV или AVI (до 25 МБ)</FormDescription>
-                </FormItem>
-              </div>
+              <FormItem>
+                <FormLabel>Медиа (необязательно)</FormLabel>
+                <Input
+                  type="file"
+                  accept={[...IMAGE_TYPES, ...VIDEO_TYPES].join(",")}
+                  onChange={pickFile}
+                />
+                <FormDescription>
+                  Фото или видео — JPG, PNG, WEBP или MP4, MOV, AVI (до 25 МБ). Тип определяется автоматически.
+                </FormDescription>
+                {media && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    [
+                    {mediaKind === "image" ? "Изображение" : "Видео"} 1
+                    ]
+                    {media.name}
+                  </p>
+                )}
+              </FormItem>
 
               {serverError && (
                 <Alert variant="destructive">

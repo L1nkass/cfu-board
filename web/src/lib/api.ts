@@ -125,18 +125,19 @@ export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** Multipart-загрузка (создание поста с медиафайлами). */
+/** Multipart-загрузка (создание поста с медиафайлами, обновление аватара и т.п.). */
 export async function apiUpload<T>(
   path: string,
   formData: FormData,
-  timeoutMs = 15 * 60_000,
+  opts: { method?: string; timeoutMs?: number } = {},
 ): Promise<T> {
+  const { method = "POST", timeoutMs = 15 * 60_000 } = opts;
   const doFetch = (): Promise<Response> => {
     const h = new Headers();
     const access = getAccessToken();
     if (access) h.set("Authorization", `Bearer ${access}`);
     return fetch(`/api${path}`, {
-      method: "POST",
+      method,
       headers: h,
       body: formData,
       signal: AbortSignal.timeout(timeoutMs),

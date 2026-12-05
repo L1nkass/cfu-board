@@ -99,12 +99,56 @@ func (r *Repository) DeletePostByID(ctx context.Context, id, authorID int) (bool
 	return res.RowsAffected() > 0, nil
 }
 
+// DeletePostByIDAdmin удаляет публикацию по её идентификатору независимо от
+// автора. Предназначено для администраторов. Возвращает false, если записи с
+// таким ID не нашлось.
+func (r *Repository) DeletePostByIDAdmin(ctx context.Context, id int) (bool, error) {
+	query := `DELETE FROM posts WHERE id = $1`
+	res, err := r.pool.Exec(ctx, query, id)
+	if err != nil {
+		return false, err
+	}
+	return res.RowsAffected() > 0, nil
+}
+
 // CountPostsByAuthor возвращает количество публикаций автора с тем же правилом
 // видимости, что и лента: чужие видят только approved, автор — все свои.
 // viewerID <= 0 — аноним (только одобренные).
 func (r *Repository) CountPostsByAuthor(ctx context.Context, authorID, viewerID int) (int, error) {
 	query := `SELECT COUNT(*) FROM posts
 		WHERE author_id = $1 AND (status = 'approved' OR author_id = $2)`
+	var count int
+	if err := r.pool.QueryRow(ctx, query, authorID, viewerID).Scan(&count); err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
+// CountLikesByAuthor возвращает суммарное количество лайков под всеми
+// публикациями автора, видимыми зрителю (по правилу ленты: чужие видят
+// только approved, автор — все свои посты).
+func (r *Repository) CountLikesByAuthor(ctx context.Context, authorID, viewerID int) (int, error) {
+	query := `
+		SELECT COUNT(pl.id)
+		FROM posts p
+		LEFT JOIN post_likes pl ON pl.post_id = p.id
+		WHERE p.author_id = $1 AND (p.status = 'approved' OR p.author_id = $2)`
+	var count int
+	if err := r.pool.QueryRow(ctx, query, authorID, viewerID).Scan(&count); err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
+// CountCommentsByAuthor возвращает суммарное количество комментариев под всеми
+// публикациями автора, видимыми зрителю (по правилу ленты: чужие видят
+// только approved, автор — все свои посты).
+func (r *Repository) CountCommentsByAuthor(ctx context.Context, authorID, viewerID int) (int, error) {
+	query := `
+		SELECT COUNT(c.id)
+		FROM posts p
+		LEFT JOIN comments c ON c.post_id = p.id
+		WHERE p.author_id = $1 AND (p.status = 'approved' OR p.author_id = $2)`
 	var count int
 	if err := r.pool.QueryRow(ctx, query, authorID, viewerID).Scan(&count); err != nil {
 		return 0, err

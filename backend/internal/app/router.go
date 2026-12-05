@@ -90,6 +90,10 @@ func NewRouter(
 		userHandler.GetMyProfileHandler(),
 		auth,
 	))
+	mux.Handle("PATCH /users/me/avatar", chain(
+		userHandler.SetAvatarHandler(store),
+		auth,
+	))
 	mux.Handle("GET /users/{id}", chain(
 		userHandler.GetUserProfileHandler(),
 		optionalAuth,
@@ -98,6 +102,13 @@ func NewRouter(
 	// Конфликта с /users/{id} нет: шаблоны различаются длиной пути.
 	mux.Handle("GET /users/{id}/posts", chain(
 		userHandler.ListUserPostsHandler(),
+		optionalAuth,
+	))
+	// Агрегированная статистика по публикациям автора (сумма лайков и
+	// комментариев). Сначала /users/me и /users/{id}, потом /users/{id}/posts
+	// и /users/{id}/stats — шаблоны не пересекаются.
+	mux.Handle("GET /users/{id}/stats", chain(
+		userHandler.GetUserStatsHandler(),
 		optionalAuth,
 	))
 

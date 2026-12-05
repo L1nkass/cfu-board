@@ -177,6 +177,126 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /users/{id}/stats:
+    get:
+      tags: [users]
+      summary: Суммарная статистика по публикациям пользователя
+      description: |
+        Возвращает общее количество лайков и комментариев под всеми
+        публикациями пользователя (сумма постов, видимых зрителю по правилу
+        ленты: чужие видят только одобренные, автор — все свои). Доступно без
+        авторизации; при валидном Bearer-токене статистика считается с учётом
+        прав зрителя.
+      security:
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор пользователя
+          schema:
+            type: integer
+            minimum: 1
+          example: 1
+      responses:
+        '200':
+          description: Суммарная статистика по публикациям пользователя
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [likes_count, comments_count]
+                properties:
+                  likes_count:
+                    type: integer
+                    description: Общее количество лайков под публикациями пользователя
+                    example: 123
+                  comments_count:
+                    type: integer
+                    description: Общее количество комментариев под публикациями пользователя
+                    example: 45
+        '400':
+          description: Некорректный идентификатор пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /users/me/avatar:
+    patch:
+      tags: [users]
+      summary: Установка аватара текущего пользователя
+      description: |
+        Загружает аватар текущего авторизованного пользователя.
+        Требует заголовок `Authorization: Bearer <token>`.
+
+        **Тип запроса:** `multipart/form-data` с полем `avatar`.
+
+        **Ограничения:** размер файла до 5 МБ. Допустимые форматы —
+        изображения: JPG/PNG/WEBP (проверяется реальное содержимое
+        файла, а не только расширение). Перед сохранением в S3
+        изображение сжимается.
+
+        При повторной загрузке предыдущий аватар удаляется из хранилища.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: Изображение аватара (JPG/PNG/WEBP), максимум 5 МБ
+      responses:
+        '200':
+          description: Аватар успешно установлен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  avatar_url:
+                    type: string
+                    description: Публичный URL установленного аватара
+                    example: http://localhost:9000/cfu-board/avatars/7_1234567890.jpg
+        '400':
+          description: Ошибка валидации полей или файла
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Требуется авторизация / недействителен токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /register:
     post:
       tags: [auth]
