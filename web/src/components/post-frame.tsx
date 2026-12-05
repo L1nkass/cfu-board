@@ -16,17 +16,15 @@ export function PostFrame() {
         y="2"
         width="296"
         height="196"
-        rx="16"
-        className="fill-none stroke-[#272e3e] dark:stroke-[#272e3e]"
-        strokeWidth="3"
+        rx="20"
+        className="fill-none"
       />
       <line
         x1="2"
-        y1="135"
+        y1="136"
         x2="298"
-        y2="135"
-        className="stroke-[#272e3e]"
-        strokeWidth="3"
+        y2="136"
+        className="stroke-[var(--surface-deep)] stroke-[var(--stroke)]"
       />
     </svg>
   );

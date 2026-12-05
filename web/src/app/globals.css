@@ -32,6 +32,26 @@
   --ring: #b8a100;
   --grid-line: #dfe4f1;
 
+  /* Константы макета CFU-Board */
+  --bg: #141722;
+  --grid: #1d222d;
+  --surface: #222633;
+  --surface-deep: #272e3e;
+  --surface-soft: #323b4f;
+  --surface-card: #1c2638;
+  --text: #dfe7f7;
+  --text-muted: #8fa3c4;
+  --stroke: 3px;
+  --radius-lg: 20px;
+  --radius-md: 12px;
+  --radius-sm: 50%;
+  --shadow-deep: 0 22px 27px rgba(0, 0, 0, 0.5);
+  --shadow-inset: inset 0px 22px 27px rgba(0, 0, 0, 0.5);
+  --cell: 25px;
+  --card-padding: 8px;
+  --card-image-height: 68%;
+  --card-avatar-size: 58px;
+
   --radius: 12px;
 }
 
@@ -57,6 +77,26 @@
   --input: #323b4f;
   --ring: #ffe066;
   --grid-line: #1d222d;
+
+  /* Константы макета CFU-Board (тёмная тема) */
+  --bg: #141722;
+  --grid: #1d222d;
+  --surface: #222633;
+  --surface-deep: #272e3e;
+  --surface-soft: #323b4f;
+  --surface-card: #1c2638;
+  --text: #dfe7f7;
+  --text-muted: #8fa3c4;
+  --stroke: 3px;
+  --radius-lg: 20px;
+  --radius-md: 12px;
+  --radius-sm: 50%;
+  --shadow-deep: 0 22px 27px rgba(0, 0, 0, 0.5);
+  --shadow-inset: inset 0px 22px 27px rgba(0, 0, 0, 0.5);
+  --cell: 25px;
+  --card-padding: 8px;
+  --card-image-height: 68%;
+  --card-avatar-size: 58px;
 }
 
 @theme inline {
