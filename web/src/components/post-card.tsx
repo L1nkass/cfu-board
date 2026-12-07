@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Eye, Heart, MessageSquare } from "lucide-react";
+import { useRef, useState, useEffect, useCallback } from "react";
+import { Eye, Heart, MessageSquare, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { timeAgo } from "@/lib/format";
 import type { Post } from "@/lib/types";
@@ -20,6 +20,40 @@ export type PostCardProps = {
  */
 export function PostCard({ post, className }: PostCardProps) {
   const [modalOpen, setModalOpen] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  const playVideo = useCallback(() => {
+    videoRef.current?.play().catch(() => {
+      // Автоплей может быть заблокирован браузером — игнорируем ошибку.
+    });
+  }, []);
+
+  const pauseVideo = useCallback(() => {
+    videoRef.current?.pause();
+  }, []);
+
+  useEffect(() => {
+    const element = cardRef.current;
+    if (!element) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          playVideo();
+        } else {
+          pauseVideo();
+        }
+      },
+      { threshold: 0.15 }
+    );
+
+    observer.observe(element);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [playVideo, pauseVideo]);
 
   const stats = [
     { icon: Eye, value: post.views_count, label: `${post.views_count} просмотров` },
@@ -33,6 +67,7 @@ export function PostCard({ post, className }: PostCardProps) {
   return (
     <>
       <article
+        ref={cardRef}
         onClick={() => setModalOpen(true)}
         className={cn(
           "cursor-pointer [container-type:inline-size] @container w-full overflow-hidden rounded-[20px] border-4 border-[#272e3e] bg-card shadow-[0_20px_40px_-20px_rgb(0_0_0/0.6)] transition-transform duration-200 hover:-translate-y-0.5",
@@ -49,12 +84,27 @@ export function PostCard({ post, className }: PostCardProps) {
             className="mx-2.5 mt-2.5 block aspect-[460/240] w-[calc(100%-20px)] rounded-[14px] border-4 border-[#272e3e] bg-post-cover object-cover"
           />
         ) : hasVideo ? (
-          <video
-            playsInline
-            muted
-            preload="none"
-            className="mx-2.5 mt-2.5 block aspect-[460/240] w-[calc(100%-20px)] rounded-[14px] border-4 border-[#272e3e] bg-post-cover object-cover"
-          />
+          <div
+            className="mx-2.5 mt-2.5 block aspect-[460/240] w-[calc(100%-20px)] rounded-[14px] border-4 border-[#272e3e] bg-post-cover relative overflow-hidden"
+          >
+            <video
+              ref={videoRef}
+              src={post.video_url}
+              autoPlay
+              muted
+              playsInline
+              loop
+              preload="metadata"
+              onError={(e) => {
+                (e.target as HTMLVideoElement).style.display = "none";
+              }}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div className="absolute bottom-2 right-2 flex items-center gap-1.5 bg-black/60 px-2 py-0.5 rounded-md text-white text-xs font-semibold backdrop-blur-sm border border-white/10">
+              <Play className="h-3 w-3" />
+              <span>Видео</span>
+            </div>
+          </div>
         ) : (
           <img
             src="/placeholder.svg"
