@@ -4,7 +4,19 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Upload, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { qk, uploadAvatar } from "@/lib/queries";
@@ -30,7 +42,8 @@ export function ProfileView({
   isOwn?: boolean;
 }) {
   const queryClient = useQueryClient();
-  const { reloadUser } = useAuth();
+  const { reloadUser, logout } = useAuth();
+  const router = useRouter();
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -71,6 +84,11 @@ export function ProfileView({
     } finally {
       setUploading(false);
     }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    router.push("/login");
   };
 
   const avatarButton = (
@@ -130,6 +148,32 @@ export function ProfileView({
             <span className="text-[9px] uppercase tracking-[0.12em] text-muted-foreground">верификация</span>
           </div>
         </div>
+
+        {isOwn && (
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button
+                className="w-full mt-6 bg-[#e7eaf4] border border-[#e7eaf4] text-[#1a1a1a] hover:bg-transparent hover:text-white hover:border-[#ff4d4d] hover:scale-[1.05] hover:drop-shadow-[0_0_12px_rgba(255,60,60,0.95),0_0_22px_rgba(255,60,60,0.55)] transition-all duration-300"
+              >
+                ВЫЙТИ
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Выход из аккаунта</DialogTitle>
+                <DialogDescription>Вы действительно хотите выйти из аккаунта?</DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline">Отмена</Button>
+                </DialogClose>
+                <Button variant="destructive" onClick={handleLogout}>
+                  Да
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
       </aside>
     </main>
   );
