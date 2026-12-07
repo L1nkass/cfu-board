@@ -34,7 +34,7 @@ export function PostCard({ post, className }: PostCardProps) {
       <article
         onClick={() => setModalOpen(true)}
         className={cn(
-          "cursor-pointer [container-type:inline-size] @container w-full max-w-120 overflow-hidden rounded-[20px] border-2 border-post-stroke bg-post-card shadow-[0_20px_40px_-20px_rgb(0_0_0/0.6)] transition-transform duration-200 hover:-translate-y-0.5",
+          "cursor-pointer [container-type:inline-size] @container w-full overflow-hidden rounded-[20px] border-2 border-post-stroke bg-post-card shadow-[0_20px_40px_-20px_rgb(0_0_0/0.6)] transition-transform duration-200 hover:-translate-y-0.5",
           className,
         )}
       >
