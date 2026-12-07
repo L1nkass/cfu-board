@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { AdminBadge } from "@/components/admin-badge";
+import { AddPostButton } from "@/components/add-post-button";
 import { PostCard } from "@/components/post-card";
 import {
   Dialog,
@@ -211,6 +212,11 @@ export function ProfileView({
       ) : (
         <section className="account-profile-feed">
           <div className="account-profile-feed-inner">
+            {isOwn && (
+              <div className="mb-6">
+                <AddPostButton />
+              </div>
+            )}
             {(userPosts ?? []).length === 0 ? (
               <div className="py-16 text-center">
                 <p className="text-lg text-muted-foreground">
