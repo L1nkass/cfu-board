@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState } from "react";
 import { Eye, Heart, MessageSquare, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { timeAgo } from "@/lib/format";
@@ -21,39 +21,15 @@ export type PostCardProps = {
 export function PostCard({ post, className }: PostCardProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const cardRef = useRef<HTMLDivElement | null>(null);
 
-  const playVideo = useCallback(() => {
+  const playVideo = () => {
     videoRef.current?.play().catch(() => {
       // Автоплей может быть заблокирован браузером — игнорируем ошибку.
     });
-  }, []);
-
-  const pauseVideo = useCallback(() => {
+  };
+  const pauseVideo = () => {
     videoRef.current?.pause();
-  }, []);
-
-  useEffect(() => {
-    const element = cardRef.current;
-    if (!element) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          playVideo();
-        } else {
-          pauseVideo();
-        }
-      },
-      { threshold: 0.15 }
-    );
-
-    observer.observe(element);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [playVideo, pauseVideo]);
+  };
 
   const stats = [
     { icon: Eye, value: post.views_count, label: `${post.views_count} просмотров` },
@@ -67,8 +43,9 @@ export function PostCard({ post, className }: PostCardProps) {
   return (
     <>
       <article
-        ref={cardRef}
         onClick={() => setModalOpen(true)}
+        onMouseEnter={playVideo}
+        onMouseLeave={pauseVideo}
         className={cn(
           "cursor-pointer [container-type:inline-size] @container w-full overflow-hidden rounded-[20px] border-4 border-[#272e3e] bg-card shadow-[0_20px_40px_-20px_rgb(0_0_0/0.6)] transition-transform duration-200 hover:-translate-y-0.5",
           className,
