@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { timeAgo } from "@/lib/format";
 import type { Post } from "@/lib/types";
 import { PostModal } from "@/components/post-modal";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 export type PostCardProps = {
   post: Post;
@@ -26,31 +27,54 @@ export function PostCard({ post, className }: PostCardProps) {
     { icon: MessageSquare, value: post.comments_count, label: `${post.comments_count} комментариев` },
   ];
 
-  const coverSrc = post.image_url ?? post.video_url ?? "/placeholder.svg";
-  const avatarSrc = post.author_avatar ?? "/placeholder.svg";
+  const coverSrc = post.image_url ?? "/placeholder.svg";
+  const hasVideo = !post.image_url && !!post.video_url;
 
   return (
     <>
       <article
         onClick={() => setModalOpen(true)}
         className={cn(
-          "cursor-pointer [container-type:inline-size] @container w-full overflow-hidden rounded-[20px] border-2 border-post-stroke bg-post-card shadow-[0_20px_40px_-20px_rgb(0_0_0/0.6)] transition-transform duration-200 hover:-translate-y-0.5",
+          "cursor-pointer [container-type:inline-size] @container w-full overflow-hidden rounded-[20px] border-4 border-[#272e3e] bg-card shadow-[0_20px_40px_-20px_rgb(0_0_0/0.6)] transition-transform duration-200 hover:-translate-y-0.5",
           className,
         )}
       >
-        <img
-          src={coverSrc}
-          alt={post.title}
-          className="mx-2.5 mt-2.5 block aspect-[460/240] w-[calc(100%-20px)] rounded-[14px] border-4 border-post-stroke bg-post-cover object-cover"
-        />
+        {post.image_url ? (
+          <img
+            src={coverSrc}
+            alt=""
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.display = "none";
+            }}
+            className="mx-2.5 mt-2.5 block aspect-[460/240] w-[calc(100%-20px)] rounded-[14px] border-4 border-[#272e3e] bg-post-cover object-cover"
+          />
+        ) : hasVideo ? (
+          <video
+            playsInline
+            muted
+            preload="none"
+            className="mx-2.5 mt-2.5 block aspect-[460/240] w-[calc(100%-20px)] rounded-[14px] border-4 border-[#272e3e] bg-post-cover object-cover"
+          />
+        ) : (
+          <img
+            src="/placeholder.svg"
+            alt=""
+            className="mx-2.5 mt-2.5 block aspect-[460/240] w-[calc(100%-20px)] rounded-[14px] border-4 border-[#272e3e] bg-post-cover object-cover"
+          />
+        )}
 
         <div className="relative flex flex-col gap-3 pt-2.5 pr-6 pb-5.5 pl-5">
-          <img
-            src={avatarSrc}
-            alt=""
-            aria-hidden="true"
-            className="absolute -top-[12cqw] left-5 aspect-square w-[18cqw] min-w-15 rounded-full border-4 border-post-stroke bg-post-cover object-cover shadow-[0_0_0_3px_var(--post-card)]"
-          />
+          <Avatar
+            className="absolute -top-[6cqw] left-5 size-[18cqw] min-size-15 rounded-full border-4 border-[#272e3e] bg-post-cover shadow-[0_0_0_3px_var(--post-card)]"
+          >
+            {post.author_avatar ? (
+              <AvatarImage src={post.author_avatar} alt={post.author_name} />
+            ) : (
+              <AvatarFallback className="bg-[#272e3e] text-lg text-foreground">
+                {post.author_name.slice(0, 1).toUpperCase()}
+              </AvatarFallback>
+            )}
+          </Avatar>
 
           <h2 className="pl-[20cqw] text-[clamp(17px,4.2cqw,21px)] leading-snug font-bold text-balance text-post-text">
             {post.title}
