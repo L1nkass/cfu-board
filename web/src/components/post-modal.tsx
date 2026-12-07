@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, Loader2, MessageSquare, Trash2, X } from "lucide-react";
+import { AlertCircle, Loader2, MessageSquare, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 
-import { Dialog, DialogContent, DialogClose } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -98,10 +98,10 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
           "rounded-[20px] p-0 max-w-[700px] sm:max-w-[700px]",
         ].join(" ")}
       >
-        {/* Медиа (верхняя часть). */}
+        {/* Медиа (верхняя часть). Адаптивная высота под контент, без обрезки. */}
         <div className="relative">
           {post.media_status === "processing" ? (
-            <div className="flex h-64 w-full flex-col items-center justify-center gap-2 bg-[#1d222d]">
+            <div className="flex w-full flex-col items-center justify-center gap-2 bg-[#1d222d] rounded-[14px] border-4 border-[#272e3e] min-h-[200px]">
               <Loader2 className="h-6 w-6 animate-spin text-[#ffe066]" />
               <span className="text-sm text-muted-foreground">
                 Медиа загружается…
@@ -112,23 +112,25 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
             <img
               src={post.image_url}
               alt={post.title}
-              className="h-64 w-full object-cover"
+              className="w-full max-h-[60vh] rounded-[14px] border-4 border-[#272e3e] object-contain"
             />
           ) : post.video_url ? (
             <video
               src={post.video_url}
               controls
-              className="h-64 w-full"
+              playsInline
+              muted
+              className="w-full max-h-[60vh] rounded-[14px] border-4 border-[#272e3e]"
             />
           ) : post.media_status === "failed" ? (
-            <div className="flex h-64 w-full flex-col items-center justify-center gap-2 bg-[#1d222d]">
+            <div className="flex w-full flex-col items-center justify-center gap-2 bg-[#1d222d] rounded-[14px] border-4 border-[#272e3e] min-h-[200px]">
               <AlertCircle className="h-5 w-5 text-destructive" />
               <span className="text-sm text-muted-foreground">
                 Не удалось загрузить медиа
               </span>
             </div>
           ) : (
-            <div className="h-64 w-full bg-[#1d222d]" />
+            <div className="w-full bg-[#1d222d] rounded-[14px] border-4 border-[#272e3e] min-h-[200px]" />
           )}
         </div>
 
@@ -224,19 +226,6 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
           </div>
         </div>
 
-        <DialogClose asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100"
-            onClick={onClose}
-            aria-label="Закрыть"
-          >
-            <X />
-            <span className="sr-only">Закрыть</span>
-          </Button>
-        </DialogClose>
       </DialogContent>
     </Dialog>
   );
