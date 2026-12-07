@@ -2,11 +2,15 @@
 
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Upload, Loader2 } from "lucide-react";
+import { Upload, Loader2, Heart, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { formatCompact } from "@/lib/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { VerifiedBadge } from "@/components/verified-badge";
+import { AdminBadge } from "@/components/admin-badge";
+import { PostCard } from "@/components/post-card";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
-import { qk, uploadAvatar } from "@/lib/queries";
+import { qk, uploadAvatar, fetchUserStats, fetchUserPosts } from "@/lib/queries";
 import type { SuccessResponse } from "@/lib/types";
 
 export interface ProfileHead {
@@ -91,6 +95,20 @@ export function ProfileView({
     router.push("/login");
   };
 
+  const { data: stats } = useQuery({
+    queryKey: qk.userStats(profile.id),
+    queryFn: () => fetchUserStats(profile.id),
+    enabled: !!profile.id,
+  });
+
+  const totalLikes = stats?.likes_count ?? 0;
+
+  const { data: userPosts, isLoading: postsLoading } = useQuery({
+    queryKey: qk.userPosts(profile.id),
+    queryFn: () => fetchUserPosts(profile.id),
+    enabled: !!profile.id,
+  });
+
   const avatarButton = (
     <button
       onClick={() => fileInput.current?.click()}
@@ -109,18 +127,41 @@ export function ProfileView({
   return (
     <main className="account-profile-layout relative z-10">
       <aside className="account-profile-panel text-center" aria-label="Панель профиля">
-        <div className="relative inline-block">
-          <Avatar className="account-profile-avatar mx-auto h-[120px] w-[120px] border-4 border-[#323b4f]">
-            <AvatarImage src={profile.avatar_url || undefined} alt={profile.username} />
-            <AvatarFallback className="bg-[#272e3e] text-4xl">
-              {profile.username.slice(0, 1).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          {isOwn && (
-            <div className="absolute bottom-0 right-0 mt-2">
-              {avatarButton}
+        <div className="flex items-center gap-4 mb-6 mx-auto max-w-fit">
+          <div className="relative shrink-0">
+            <Avatar className="account-profile-avatar h-[120px] w-[120px] border-4 border-[#323b4f]">
+              <AvatarImage src={profile.avatar_url || undefined} alt={profile.username} />
+              <AvatarFallback className="bg-[#272e3e] text-4xl">
+                {profile.username.slice(0, 1).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            {isOwn && (
+              <div className="absolute bottom-0 right-0 mt-2">
+                {avatarButton}
+              </div>
+            )}
+          </div>
+          <div className="flex flex-col justify-center h-full">
+            <div className="inline-flex items-center gap-2">
+              <h2 className="text-[clamp(2rem,2.3vw,2.8rem)] leading-tight font-bold shrink-0">
+                {profile.username}
+              </h2>
+              {profile.is_admin ? (
+                <AdminBadge
+                  className="h-[clamp(2rem,2.3vw,2.8rem)] w-[clamp(2rem,2.3vw,2.8rem)]"
+                  onClick={() => toast("Это аккаунт админа")}
+                />
+              ) : profile.is_verified ? (
+                <VerifiedBadge
+                  className="h-[clamp(2rem,2.3vw,2.8rem)] w-[clamp(2rem,2.3vw,2.8rem)]"
+                  onClick={() => toast("Аккаунт подтверждён")}
+                />
+              ) : null}
             </div>
-          )}
+            <span className="mt-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+              {profile.is_verified ? "в сети" : "не подтверждён"}
+            </span>
+          </div>
         </div>
         <input
           ref={fileInput}
@@ -129,23 +170,10 @@ export function ProfileView({
           className="hidden"
           onChange={handleFileSelect}
         />
-        <h2 className="mt-4 text-[clamp(2rem,2.3vw,2.8rem)] leading-tight font-bold">
-          {profile.username}
-        </h2>
-        <span className="mt-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-          {profile.is_verified ? "в сети" : "не подтверждён"}
-        </span>
-        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-          Публикаций: {profile.posts_count}
-        </p>
         <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#323b4f] pt-4">
-          <div>
-            <strong className="block">{profile.posts_count}</strong>
-            <span className="text-[9px] uppercase tracking-[0.12em] text-muted-foreground">публикации</span>
-          </div>
-          <div>
-            <strong className="block">{profile.is_verified ? "Да" : "Нет"}</strong>
-            <span className="text-[9px] uppercase tracking-[0.12em] text-muted-foreground">верификация</span>
+          <div className="flex flex-col items-center gap-1">
+            <Heart className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <strong className="block text-sm">{formatCompact(totalLikes)}</strong>
           </div>
         </div>
 
@@ -175,6 +203,30 @@ export function ProfileView({
           </Dialog>
         )}
       </aside>
+
+      {postsLoading ? (
+        <div className="account-profile-feed flex items-center justify-center h-[400px]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
+        <section className="account-profile-feed">
+          <div className="account-profile-feed-inner">
+            {(userPosts ?? []).length === 0 ? (
+              <div className="py-16 text-center">
+                <p className="text-lg text-muted-foreground">
+                  У пользователя пока нет публикаций.
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-8 items-center">
+                {(userPosts ?? []).map((post) => (
+                  <PostCard key={post.id} post={post} className="mx-auto" />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

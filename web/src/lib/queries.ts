@@ -9,6 +9,7 @@ import type {
   PublicProfile,
   SuccessResponse,
   OwnProfile,
+  UserStats,
 } from "./types";
 
 // Ключи кэшей TanStack Query.
@@ -19,6 +20,7 @@ export const qk = {
   me: ["me"] as const,
   user: (id: number) => ["user", id] as const,
   userPosts: (id: number) => ["userPosts", id] as const,
+  userStats: (id: number) => ["userStats", id] as const,
   pending: ["pending"] as const,
 };
 
@@ -42,6 +44,10 @@ export function fetchMe(): Promise<OwnProfile> {
 
 export function fetchUser(id: number): Promise<PublicProfile> {
   return api<PublicProfile>(`/users/${id}`);
+}
+
+export function fetchUserStats(id: number): Promise<UserStats> {
+  return api<UserStats>(`/users/${id}/stats`);
 }
 
 export function fetchUserPosts(id: number): Promise<Post[]> {

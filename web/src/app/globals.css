@@ -262,10 +262,25 @@
   }
 }
 
-/* Профиль — макет страницы аккаунта (только правая панель) */
+/* Профиль — макет страницы аккаунта (левая лента + правая панель) */
 .account-profile-layout {
   min-height: calc(100vh - 80px);
-  padding: 18px 0 40px;
+}
+
+/* Лента постов пользователя — левые 3/4 экрана. */
+.account-profile-feed {
+  width: 75%;
+  min-height: calc(100vh - 80px);
+  box-sizing: border-box;
+}
+
+/* Внутри 3/4 лента центрирована с одинаковыми отступами от обоих краев. */
+.account-profile-feed-inner {
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 18px 20px 40px;
+  box-sizing: border-box;
 }
 
 .account-profile-panel {

@@ -45,6 +45,12 @@ export interface PublicProfile {
   posts_count: number;
 }
 
+/** Агрегированная статистика по публикациям пользователя (GET /users/{id}/stats). */
+export interface UserStats {
+  likes_count: number;
+  comments_count: number;
+}
+
 export interface OwnProfile {
   id: number;
   username: string;
