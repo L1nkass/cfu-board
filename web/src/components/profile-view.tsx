@@ -213,7 +213,7 @@ export function ProfileView({
         <section className="account-profile-feed">
           <div className="account-profile-feed-inner">
             {isOwn && (
-              <div className="mb-6">
+              <div className="mb-8 max-w-[720px] mx-auto">
                 <AddPostButton />
               </div>
             )}
@@ -224,9 +224,9 @@ export function ProfileView({
                 </p>
               </div>
             ) : (
-              <div className="flex flex-col gap-8 items-center">
+              <div className="flex flex-col gap-12 items-center">
                 {(userPosts ?? []).map((post) => (
-                  <PostCard key={post.id} post={post} className="mx-auto" />
+                  <PostCard key={post.id} post={post} className="mx-auto max-w-[720px]" />
                 ))}
               </div>
             )}
