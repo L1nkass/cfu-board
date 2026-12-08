@@ -156,6 +156,21 @@ func (r *Repository) CountCommentsByAuthor(ctx context.Context, authorID, viewer
 	return count, nil
 }
 
+// CountViewsByAuthor возвращает суммарное количество просмотров всех
+// публикаций автора, видимых зрителю (по правилу ленты: чужие видят
+// только approved, автор — все свои посты).
+func (r *Repository) CountViewsByAuthor(ctx context.Context, authorID, viewerID int) (int, error) {
+	query := `
+		SELECT COALESCE(SUM(p.views_count), 0)
+		FROM posts p
+		WHERE p.author_id = $1 AND (p.status = 'approved' OR p.author_id = $2)`
+	var count int
+	if err := r.pool.QueryRow(ctx, query, authorID, viewerID).Scan(&count); err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
 // postsFeedSelect — общий SELECT для выдачи постов с данными автора, полями
 // модерации, счётчиком лайков, признаком liked_by_me и счётчиком комментариев.
 // $1 — viewerID (<= 0 — аноним), дальше идут параметры фильтра/пагинации.

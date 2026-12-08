@@ -103,6 +103,7 @@ export function ProfileView({
   });
 
   const totalLikes = stats?.likes_count ?? 0;
+  const totalViews = stats?.views_count ?? 0;
 
   const { data: userPosts, isLoading: postsLoading } = useQuery({
     queryKey: qk.userPosts(profile.id),
@@ -126,7 +127,7 @@ export function ProfileView({
   );
 
   return (
-    <main className="account-profile-layout relative z-10">
+    <main className={`account-profile-layout relative z-10 ${!isOwn ? "account-profile-layout--mirrored" : ""}`}>
       <aside className="account-profile-panel text-center" aria-label="Панель профиля">
         <div className="flex items-center gap-4 mb-6 mx-auto max-w-fit">
           <div className="relative shrink-0">
@@ -175,6 +176,10 @@ export function ProfileView({
           <div className="flex flex-col items-center gap-1">
             <Heart className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <strong className="block text-sm">{formatCompact(totalLikes)}</strong>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <Eye className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <strong className="block text-sm">{formatCompact(totalViews)}</strong>
           </div>
         </div>
 

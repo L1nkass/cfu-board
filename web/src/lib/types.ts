@@ -49,6 +49,7 @@ export interface PublicProfile {
 export interface UserStats {
   likes_count: number;
   comments_count: number;
+  views_count: number;
 }
 
 export interface OwnProfile {

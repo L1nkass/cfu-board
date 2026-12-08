@@ -296,9 +296,21 @@
   padding: 24px 22px;
   box-sizing: border-box;
   text-align: center;
-  overflow-y: auto;
+  overflow-y: hidden;
 }
 
 .account-profile-avatar {
   box-shadow: inset 0 22px 27px rgba(0, 0, 0, 0.5);
+}
+
+/* Зеркальный макет для чужого профиля: панель инфо слева, лента справа */
+.account-profile-layout--mirrored .account-profile-panel {
+  left: 0;
+  right: auto;
+  border-left: none;
+  border-right: 4px solid #323b4f;
+}
+
+.account-profile-layout--mirrored .account-profile-feed {
+  margin-left: 25%;
 }

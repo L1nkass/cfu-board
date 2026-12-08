@@ -206,7 +206,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [likes_count, comments_count]
+                required: [likes_count, comments_count, views_count]
                 properties:
                   likes_count:
                     type: integer
@@ -216,6 +216,10 @@ paths:
                     type: integer
                     description: Общее количество комментариев под публикациями пользователя
                     example: 45
+                  views_count:
+                    type: integer
+                    description: Общее количество просмотров публикаций пользователя
+                    example: 789
         '400':
           description: Некорректный идентификатор пользователя
           content:

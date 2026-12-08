@@ -168,6 +168,7 @@ func GetUserProfileHandler() http.HandlerFunc {
 type UserStats struct {
 	LikesCount    int `json:"likes_count"`
 	CommentsCount int `json:"comments_count"`
+	ViewsCount    int `json:"views_count"`
 }
 
 // GetUserStatsHandler обрабатывает GET /users/{id}/stats — суммарное количество
@@ -221,9 +222,17 @@ func GetUserStatsHandler() http.HandlerFunc {
 			return
 		}
 
+		viewsCount, err := postRepo.CountViewsByAuthor(ctx, userID, viewerID)
+		if err != nil {
+			slog.Error("не удалось подсчитать просмотры пользователя", "user_id", userID, "error", err)
+			middleware.RespondWithError(w, http.StatusInternalServerError, "Ошибка сервера при загрузке статистики")
+			return
+		}
+
 		stats := UserStats{
 			LikesCount:    likesCount,
 			CommentsCount: commentsCount,
+			ViewsCount:    viewsCount,
 		}
 
 		w.Header().Set("Content-Type", "application/json")

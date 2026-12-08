@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 // Декоративные «каракули» по углам — слой из исходного макета (doodles-layer).
 export function Doodles() {
   const pathname = usePathname();
-  const isAccount = pathname === "/profile";
+  const isOwnAccount = pathname === "/profile";
+  const isOtherAccount = pathname.startsWith("/user/");
 
-  if (isAccount) {
+  if (isOwnAccount) {
     return (
       <div aria-hidden className="account-doodles">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -16,6 +17,10 @@ export function Doodles() {
         <img src="/images/Кот.png" alt="" className="doodle-cat" />
       </div>
     );
+  }
+
+  if (isOtherAccount) {
+    return null;
   }
 
   return (
