@@ -18,7 +18,7 @@ services:
       HTTP_HOST: 0.0.0.0
       HTTP_PORT: 8080
       # РџСѓР±Р»РёС‡РЅС‹Р№ Р°РґСЂРµСЃ РґР»СЏ СЃСЃС‹Р»РѕРє РІРµСЂРёС„РёРєР°С†РёРё (Р·Р° РїСЂРѕРєСЃРё СѓРєР°Р¶РёС‚Рµ СЃРІРѕР№ РґРѕРјРµРЅ).
-      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://localhost}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET РѕР±СЏР·Р°С‚РµР»РµРЅ}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-465}
@@ -41,12 +41,10 @@ services:
       # РџСѓР±Р»РёС‡РЅС‹Р№ URL, РїРѕ РєРѕС‚РѕСЂРѕРјСѓ С„СЂРѕРЅС‚РµРЅРґ РёР· Р±СЂР°СѓР·РµСЂР° РѕС‚РєСЂС‹РІР°РµС‚ РјРµРґРёР°.
       # Р­С‚Рѕ Р’РќР•РЁРќРР™ Р°РґСЂРµСЃ (РїРѕСЂС‚ 9000 РїСЂРѕР±СЂРѕС€РµРЅ РЅР° С…РѕСЃС‚), РїРѕСЌС‚РѕРјСѓ РѕСЃС‚Р°РІР»СЏРµРј
       # РІРѕР·РјРѕР¶РЅРѕСЃС‚СЊ РїРµСЂРµРѕРїСЂРµРґРµР»РёС‚СЊ РёР· РѕРєСЂСѓР¶РµРЅРёСЏ (РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ localhost:9000).
-      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:9000}
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-https://localhost/media}
       # Каталог временных медиафайлов, ожидающих фоновой обработки. Смонтирован
       # в volume, чтобы задачи не терялись при рестарте/пересборке контейнера.
       MEDIA_TMP_DIR: /var/lib/cfu-board/media
-    ports:
-      - "8080:8080"
     volumes:
       - media-tmp:/var/lib/cfu-board/media
     depends_on:
@@ -74,8 +72,6 @@ services:
     restart: unless-stopped
     environment:
       API_PROXY_TARGET: http://app:8080
-    ports:
-      - "3000:3000"
     depends_on:
       app:
         condition: service_healthy
@@ -94,12 +90,6 @@ services:
       POSTGRES_USER: ${DB_USER:-linkass}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-2754}
       POSTGRES_DB: ${DB_NAME:-cfu-board}
-    # РџСѓР±Р»РёРєСѓРµРј 5432 РЅР° С…РѕСЃС‚, С‡С‚РѕР±С‹ РїРѕРґРєР»СЋС‡Р°С‚СЊСЃСЏ РёР· GUI (DBeaver/pgAdmin/psql):
-    #   С…РѕСЃС‚:РїРѕСЂС‚ -> РєРѕРЅС‚РµР№РЅРµСЂ:5432. Р’РЅРµС€РЅРёР№ РїРѕСЂС‚ РїРµСЂРµРѕРїСЂРµРґРµР»СЏРµРј С‡РµСЂРµР·
-    #   DB_HOST_PORT, РµСЃР»Рё РЅР° РјР°С€РёРЅРµ 5432 СѓР¶Рµ Р·Р°РЅСЏС‚ (РЅР°РїСЂРёРјРµСЂ, Р»РѕРєР°Р»СЊРЅС‹Рј
-    #   PostgreSQL РёР»Рё РєРѕРЅС‚РµР№РЅРµСЂРѕРј postgres-db).
-    ports:
-      - "${DB_HOST_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -123,9 +113,6 @@ services:
       # РђРІС‚Рѕ-СЃРѕР·РґР°РЅРёРµ Р±Р°РєРµС‚Р° РїСЂРё СЃС‚Р°СЂС‚Рµ (С„РѕСЂРјР°С‚: РёРјСЏ:РїРѕР»РёС‚РёРєР°). РџСЂРёР»РѕР¶РµРЅРёРµ
       # С‚Р°РєР¶Рµ СЃРѕР·РґР°С‘С‚ Р±Р°РєРµС‚ Рё РїСѓР±Р»РёС‡РЅСѓСЋ РїРѕР»РёС‚РёРєСѓ РёРґРµРјРїРѕС‚РµРЅС‚РЅРѕ РІ Ensure().
       MINIO_DEFAULT_BUCKETS: ${MINIO_BUCKET:-cfu-board}:download
-    ports:
-      - "9000:9000" # S3-API (СЃСЋРґР° С…РѕРґРёС‚ РїСЂРёР»РѕР¶РµРЅРёРµ Рё С„СЂРѕРЅС‚РµРЅРґ Р·Р° РјРµРґРёР°)
-      - "9001:9001" # РІРµР±-РєРѕРЅСЃРѕР»СЊ Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂР° MinIO
     volumes:
       - minio-data:/data
     healthcheck:
@@ -134,6 +121,30 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: cfu-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      app:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "https://localhost/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
 
 volumes:
   postgres-data:
