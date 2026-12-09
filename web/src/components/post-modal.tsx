@@ -139,17 +139,17 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
         className="bg-transparent border-0 shadow-none p-0 rounded-none gap-0 overflow-visible w-full max-w-[700px] sm:max-w-[700px]"
       >
         <div className="relative w-full">
-          {/* Отдельная плашка комментариев: по z под постом (z-0 на десктопе), выезжает из-под него вправо */}
+          {/* Отдельная плашка комментариев: по z под постом (z-0 на десктопе), выезжает из-под него вправо без фейда */}
           <aside
             aria-hidden={!drawerOpen}
             className={[
-              "absolute inset-y-0 right-0 flex flex-col overflow-hidden rounded-[20px] border border-post-stroke bg-card shadow-[0_22px_27px_rgba(0,0,0,0.5)]",
+              "absolute inset-y-0 right-0 lg:inset-y-[2px] lg:right-[2px] flex flex-col overflow-hidden rounded-[20px] border border-post-stroke bg-card",
               "w-full sm:w-[360px] lg:w-[350px]",
               "z-20 lg:z-0",
-              "transition-[transform,opacity]",
+              "transition-[transform,opacity] lg:transition-[transform,box-shadow] duration-300 ease-out",
               drawerOpen
-                ? "translate-x-0 lg:translate-x-[155px] opacity-100 pointer-events-auto duration-[420ms] delay-[80ms] ease-[cubic-bezier(0.34,1.56,0.64,1)]"
-                : "translate-x-0 opacity-0 pointer-events-none duration-200 delay-0 ease-in-out",
+                ? "translate-x-0 lg:translate-x-[157px] opacity-100 pointer-events-auto shadow-[0_22px_27px_rgba(0,0,0,0.5)] delay-[80ms]"
+                : "translate-x-0 max-lg:opacity-0 lg:opacity-100 pointer-events-none shadow-none delay-0",
             ].join(" ")}
           >
             <div className="flex items-center justify-between border-b border-post-stroke/60 px-4 py-3.5 lg:pl-14">
@@ -165,7 +165,7 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 lg:pl-14">
+            <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 lg:pl-14">
               <CommentSection postId={post.id} authorId={post.author_id} showHeader={false} />
             </div>
           </aside>

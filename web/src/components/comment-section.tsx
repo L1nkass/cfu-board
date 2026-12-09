@@ -230,6 +230,7 @@ export function CommentSection({
             }
             rows={3}
             maxLength={2000}
+            className="resize-y focus-visible:border-white/80 focus-visible:ring-white/40"
             {...form.register("content")}
           />
           {form.formState.errors.content && (
