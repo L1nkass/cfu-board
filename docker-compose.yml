@@ -1,7 +1,7 @@
 ﻿# ============================================================
-#  CFU-Board вЂ” РїСЂРѕРґ-РѕРєСЂСѓР¶РµРЅРёРµ: РїСЂРёР»РѕР¶РµРЅРёРµ + PostgreSQL + MinIO
-#  Р—Р°РїСѓСЃРє РёР· РєРѕСЂРЅСЏ СЂРµРїРѕР·РёС‚РѕСЂРёСЏ:  docker compose up --build
-#  РњРѕРЅРѕСЂРµРїРѕ: Р±СЌРєРµРЅРґ Р¶РёРІС‘С‚ РІ ./backend, frontend вЂ” РІ ./web.
+#  CFU-Board — прод-окружение: бэкенд + PostgreSQL + MinIO
+#  Запуск: docker compose up --build
+#  Бэкенд — ./backend, фронтенд — ./web
 # ============================================================
 
 services:
@@ -12,43 +12,39 @@ services:
     container_name: cfu-app
     restart: unless-stopped
     environment:
-      # РџРµСЂРµРѕРїСЂРµРґРµР»СЏРµРј С…РѕСЃС‚ Р‘Р” РЅР° РёРјСЏ СЃРµСЂРІРёСЃР° (РІ РєРѕРЅС‚РµР№РЅРµСЂРµ localhost РЅРµРґРѕСЃС‚СѓРїРµРЅ).
+      # Переменные окружения для бэкенда (передаются через .env)
       APP_ENV: ${APP_ENV:-production}
       DATABASE_URL: postgres://${DB_USER:-linkass}:${DB_PASSWORD:-2754}@postgres:5432/${DB_NAME:-cfu-board}?sslmode=disable
       HTTP_HOST: 0.0.0.0
       HTTP_PORT: 8080
-      # РџСѓР±Р»РёС‡РЅС‹Р№ Р°РґСЂРµСЃ РґР»СЏ СЃСЃС‹Р»РѕРє РІРµСЂРёС„РёРєР°С†РёРё (Р·Р° РїСЂРѕРєСЃРё СѓРєР°Р¶РёС‚Рµ СЃРІРѕР№ РґРѕРјРµРЅ).
+      # Публичный базовый URL для ссылок верификации в письмах
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://localhost}
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET РѕР±СЏР·Р°С‚РµР»РµРЅ}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET обязателен}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-465}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       DB_AUTO_MIGRATE: ${DB_AUTO_MIGRATE:-true}
-      # Р”СЂР°Р№РІРµСЂ С…СЂР°РЅРёР»РёС‰Р° РјРµРґРёР°С„Р°Р№Р»РѕРІ. РџСЂРёР»РѕР¶РµРЅРёРµ СЃРѕС…СЂР°РЅСЏРµС‚ РјРµРґРёР° РїСѓР±Р»РёРєР°С†РёР№
-      # РІ РѕР±СЉРµРєС‚РЅРѕРµ S3-С…СЂР°РЅРёР»РёС‰Рµ MinIO (Р»РѕРєР°Р»СЊРЅС‹Р№ РґРёСЃРє-РґСЂР°Р№РІРµСЂ СѓРґР°Р»С‘РЅ).
-      # Р—РЅР°С‡РµРЅРёРµ Р·Р°РґР°С‘С‚СЃСЏ СЏРІРЅРѕ Рё РќР• Р±РµСЂС‘С‚СЃСЏ РёР· host-РѕРєСЂСѓР¶РµРЅРёСЏ.
+      # Настройки хранилища MinIO (S3-совместимое)
+      # Внутри Docker-сети бэкенд обращается к minio:9000
       STORAGE_DRIVER: ${STORAGE_DRIVER:-minio}
-      # РќР°СЃС‚СЂРѕР№РєРё MinIO.
-      # Р’РЅСѓС‚СЂРё РєРѕРЅС‚РµР№РЅРµСЂРЅРѕР№ СЃРµС‚Рё S3-API РґРѕСЃС‚СѓРїРµРЅ РїРѕ РёРјРµРЅРё СЃРµСЂРІРёСЃР° minio:9000
-      # (localhost Р·РґРµСЃСЊ СѓРєР°Р·С‹РІР°Р» Р±С‹ РЅР° СЃР°Рј РєРѕРЅС‚РµР№РЅРµСЂ РїСЂРёР»РѕР¶РµРЅРёСЏ вЂ” РЅРµРІРµСЂРЅРѕ).
+      # Конфигурация MinIO
+      # Имя хоста minio доступно только внутри Docker-сети
       MINIO_ENDPOINT: minio:9000
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
       MINIO_BUCKET: ${MINIO_BUCKET:-cfu-board}
       MINIO_REGION: ${MINIO_REGION:-us-east-1}
       MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
-      # РџСѓР±Р»РёС‡РЅС‹Р№ URL, РїРѕ РєРѕС‚РѕСЂРѕРјСѓ С„СЂРѕРЅС‚РµРЅРґ РёР· Р±СЂР°СѓР·РµСЂР° РѕС‚РєСЂС‹РІР°РµС‚ РјРµРґРёР°.
-      # Р­С‚Рѕ Р’РќР•РЁРќРР™ Р°РґСЂРµСЃ (РїРѕСЂС‚ 9000 РїСЂРѕР±СЂРѕС€РµРЅ РЅР° С…РѕСЃС‚), РїРѕСЌС‚РѕРјСѓ РѕСЃС‚Р°РІР»СЏРµРј
-      # РІРѕР·РјРѕР¶РЅРѕСЃС‚СЊ РїРµСЂРµРѕРїСЂРµРґРµР»РёС‚СЊ РёР· РѕРєСЂСѓР¶РµРЅРёСЏ (РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ localhost:9000).
+      # Публичный URL MinIO (через nginx, чтобы браузер мог качать медиа)
       MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-https://localhost/media}
-      # Каталог временных медиафайлов, ожидающих фоновой обработки. Смонтирован
-      # в volume, чтобы задачи не терялись при рестарте/пересборке контейнера.
+      # Каталог временных медиафайлов перед фоновой обработкой
+      # Смонтирован в volume, чтобы не теряться при рестарте
       MEDIA_TMP_DIR: /var/lib/cfu-board/media
     volumes:
       - media-tmp:/var/lib/cfu-board/media
     depends_on:
-      # Р–РґС‘Рј РіРѕС‚РѕРІРЅРѕСЃС‚Рё Р‘Р” Рё MinIO (РґСЂР°Р№РІРµСЂ minio РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ).
+      # Ждём готовности PostgreSQL и MinIO перед стартом бэкенда
       postgres:
         condition: service_healthy
       minio:
@@ -65,8 +61,8 @@ services:
       context: ./web
       dockerfile: Dockerfile
       args:
-        # РџСЂРѕРєСЃРё /api/* РёР· РєРѕРЅС‚РµР№РЅРµСЂР° С„СЂРѕРЅС‚Р° РЅР° Р±СЌРєРµРЅРґ РІРЅСѓС‚СЂРё compose-СЃРµС‚Рё.
-        # Р—РЅР°С‡РµРЅРёРµ Р·Р°РїРµРєР°РµС‚СЃСЏ РІ rewrites РїСЂРё СЃР±РѕСЂРєРµ.
+        # Адрес бэкенда для проксирования /api/* во фронтенде
+        # В Docker-сети бэкенд доступен по имени app:8080
         API_PROXY_TARGET: http://app:8080
     container_name: cfu-frontend
     restart: unless-stopped
@@ -99,30 +95,25 @@ services:
       retries: 5
 
   minio:
-    # РћР±СЂР°Р· MinIO. РћС„РёС†РёР°Р»СЊРЅС‹Р№ docker.io/minio/minio СѓРґР°Р»С‘РЅ СЃ Docker Hub,
-    # Р° quay.io/minio/minio РІ СЌС‚РѕРј РѕРєСЂСѓР¶РµРЅРёРё РѕС‚РґР°С‘С‚ 401 С‡РµСЂРµР· РїСЂРѕРєСЃРё Docker
-    # Desktop. Р Р°Р±РѕС‡РёР№ РІР°СЂРёР°РЅС‚ вЂ” РѕР±СЂР°Р· bitnamilegacy/minio СЃ Docker Hub.
-    # РўРµРі Р·Р°РєСЂРµРїР»С‘РЅ РґР»СЏ РІРѕСЃРїСЂРѕРёР·РІРѕРґРёРјРѕСЃС‚Рё.
+    # MinIO — S3-совместимое хранилище медиафайлов
     image: bitnamilegacy/minio:2024.11.7
     container_name: cfu-minio
     restart: unless-stopped
     environment:
-      # РЈС‡С‘С‚РЅС‹Рµ РґР°РЅРЅС‹Рµ РєРѕСЂРЅСЏ (Р°РґРјРёРЅРєР° Рё S3-API). РњРµРЅСЏР№С‚Рµ РІ РїСЂРѕРґР°РєС€РµРЅРµ!
       MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
-      # РђРІС‚Рѕ-СЃРѕР·РґР°РЅРёРµ Р±Р°РєРµС‚Р° РїСЂРё СЃС‚Р°СЂС‚Рµ (С„РѕСЂРјР°С‚: РёРјСЏ:РїРѕР»РёС‚РёРєР°). РџСЂРёР»РѕР¶РµРЅРёРµ
-      # С‚Р°РєР¶Рµ СЃРѕР·РґР°С‘С‚ Р±Р°РєРµС‚ Рё РїСѓР±Р»РёС‡РЅСѓСЋ РїРѕР»РёС‚РёРєСѓ РёРґРµРјРїРѕС‚РµРЅС‚РЅРѕ РІ Ensure().
+      # Автоматическое создание бакета при первом запуске
       MINIO_DEFAULT_BUCKETS: ${MINIO_BUCKET:-cfu-board}:download
     volumes:
       - minio-data:/data
     healthcheck:
-      # РџСЂРѕРІРµСЂСЏРµРј РіРѕС‚РѕРІРЅРѕСЃС‚СЊ S3-API РїРѕ РїСѓР±Р»РёС‡РЅРѕРјСѓ live-СЌРЅРґРїРѕРёРЅС‚Сѓ.
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 5
 
   nginx:
+    # Reverse-прокси: HTTP→HTTPS редирект, прокси API/медиа/фронтенда
     image: nginx:1.27-alpine
     container_name: cfu-nginx
     restart: unless-stopped
