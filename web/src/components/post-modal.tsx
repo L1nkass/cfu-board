@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, Loader2, MessageSquare, Trash2 } from "lucide-react";
+import { AlertCircle, Loader2, MessageSquare, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -17,6 +17,7 @@ import { deletePost, fetchPost, qk } from "@/lib/queries";
 import { LikeButton } from "@/components/like-button";
 import { ViewsCount } from "@/components/views-count";
 import { StatusBadge } from "@/components/status-badge";
+import { CommentSection } from "@/components/comment-section";
 import type { Post } from "@/lib/types";
 
 interface PostModalProps {
@@ -40,10 +41,33 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [views, setViews] = useState<number | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const didAutoOpenRef = useRef(false);
 
   useEffect(() => {
     if (post) setViews(post.views_count);
   }, [post?.id, post?.views_count]);
+
+  // Автовыезд плашки комментариев при открытии поста с комментариями;
+  // без комментариев плашка открывается только кнопкой.
+  useEffect(() => {
+    if (!open) {
+      didAutoOpenRef.current = false;
+      setDrawerOpen(false);
+      return;
+    }
+    if (!post || didAutoOpenRef.current) return;
+
+    if (post.comments_count > 0) {
+      const timer = window.setTimeout(() => {
+        didAutoOpenRef.current = true;
+        setDrawerOpen(true);
+      }, 100);
+      return () => window.clearTimeout(timer);
+    }
+
+    didAutoOpenRef.current = true;
+  }, [open, post]);
 
   const remove = useMutation({
     mutationFn: () => deletePost(postId),
@@ -60,7 +84,13 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
 
   if (isLoading) {
     return (
-      <Dialog open={open} onOpenChange={onClose}>
+      <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) setDrawerOpen(false);
+        onClose();
+      }}
+    >
         <DialogContent className="p-8 bg-background text-center">
           <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-[#ffe066]" />
           <p className="text-muted-foreground">Загрузка публикации…</p>
@@ -71,7 +101,13 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
 
   if (isError || !post) {
     return (
-      <Dialog open={open} onOpenChange={onClose}>
+      <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) setDrawerOpen(false);
+        onClose();
+      }}
+    >
         <DialogContent className="p-8 bg-background text-center">
           <p className="text-lg text-muted-foreground mb-4">
             Публикация не найдена или скрыта.
@@ -91,15 +127,68 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
   const showStatus = post.status !== "approved" && (isAuthor || user?.is_admin);
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) setDrawerOpen(false);
+        onClose();
+      }}
+    >
       <DialogContent
-        className={[
-          "bg-card border border-post-stroke shadow-[0_22px_27px_rgba(0,0,0,0.5)]",
-          "rounded-[20px] p-0 max-w-[700px] sm:max-w-[700px]",
-        ].join(" ")}
+        showCloseButton={false}
+        className="bg-transparent border-0 shadow-none p-0 rounded-none gap-0 overflow-visible w-full max-w-[700px] sm:max-w-[700px]"
       >
-        {/* Медиа (верхняя часть). Адаптивная высота под контент, без обрезки. */}
-        <div className="relative">
+        <div className="relative w-full">
+          {/* Отдельная плашка комментариев: по z под постом (z-0 на десктопе), выезжает из-под него вправо */}
+          <aside
+            aria-hidden={!drawerOpen}
+            className={[
+              "absolute inset-y-0 right-0 flex flex-col overflow-hidden rounded-[20px] border border-post-stroke bg-card shadow-[0_22px_27px_rgba(0,0,0,0.5)]",
+              "w-full sm:w-[360px] lg:w-[350px]",
+              "z-20 lg:z-0",
+              "transition-[transform,opacity]",
+              drawerOpen
+                ? "translate-x-0 lg:translate-x-[155px] opacity-100 pointer-events-auto duration-[420ms] delay-[80ms] ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+                : "translate-x-0 opacity-0 pointer-events-none duration-200 delay-0 ease-in-out",
+            ].join(" ")}
+          >
+            <div className="flex items-center justify-between border-b border-post-stroke/60 px-4 py-3.5 lg:pl-14">
+              <h2 className="text-base font-bold tracking-tight text-post-text">
+                Комментарии
+              </h2>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="lg:hidden rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
+                aria-label="Скрыть комментарии"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 lg:pl-14">
+              <CommentSection postId={post.id} authorId={post.author_id} showHeader={false} />
+            </div>
+          </aside>
+
+          {/* Карточка поста: поверх плашки (z-10), выглядит как обычный пост и плавно сдвигается влево */}
+          <div
+            className={[
+              "relative z-10 w-full max-h-[90vh] overflow-y-auto",
+              "bg-card border border-post-stroke shadow-[0_22px_27px_rgba(0,0,0,0.5)] rounded-[20px]",
+              "transition-transform duration-300 ease-out",
+              drawerOpen ? "lg:-translate-x-[155px]" : "translate-x-0",
+            ].join(" ")}
+          >
+            <DialogClose
+              data-slot="dialog-close"
+              className="absolute top-4 right-4 z-20 bg-[#272e3e] p-1.5 rounded-xs transition-all duration-300 opacity-0 hover:opacity-100 hover:bg-[#323b4f] hover:scale-[1.05] disabled:pointer-events-none"
+            >
+              <X className="size-4 text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.9)]" />
+              <span className="sr-only">Close</span>
+            </DialogClose>
+
+            {/* Медиа (верхняя часть). Адаптивная высота под контент, без обрезки. */}
+            <div className="relative">
           {post.media_status === "processing" ? (
             <div className="flex w-full flex-col items-center justify-center gap-2 bg-[#1d222d] rounded-[14px] border-4 border-[#272e3e] min-h-[200px]">
               <Loader2 className="h-6 w-6 animate-spin text-[#ffe066]" />
@@ -192,8 +281,14 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
               <ViewsCount count={views ?? post.views_count} className="text-base" />
               <button
                 type="button"
-                onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-1.5 rounded-full px-2 py-1 text-base text-muted-foreground transition-colors hover:text-[#ffe066] bg-transparent border-none"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDrawerOpen((prev) => !prev);
+                }}
+                className={[
+                  "flex items-center gap-1.5 rounded-full px-2 py-1 text-base transition-colors hover:text-[#ffe066] bg-transparent border-none",
+                  drawerOpen ? "text-[#ffe066]" : "text-muted-foreground",
+                ].join(" ")}
                 aria-label={`Комментарии (${post.comments_count})`}
               >
                 <MessageSquare className="h-4 w-4" />
@@ -224,6 +319,8 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
               )}
             </div>
           </div>
+        </div>
+        </div>
         </div>
 
       </DialogContent>

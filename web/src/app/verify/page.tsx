@@ -79,7 +79,7 @@ function VerifyInner() {
           )}
           <Button
             asChild
-            className="bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]"
+            className="bg-[#ffffff] text-[#141722] hover:bg-[#f1f1f1]"
           >
             <Link href={state.kind === "ok" ? "/new" : "/login"}>
               {state.kind === "ok" ? "Написать пост" : "Ко входу"}

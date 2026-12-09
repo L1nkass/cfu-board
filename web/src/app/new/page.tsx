@@ -198,7 +198,7 @@ export default function NewPostPage() {
                 <Button
                   type="submit"
                   disabled={form.formState.isSubmitting}
-                  className="bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]"
+                  className="bg-[#ffffff] text-[#141722] hover:bg-[#f1f1f1]"
                 >
                   {form.formState.isSubmitting && (
                     <Loader2 className="h-4 w-4 animate-spin" />

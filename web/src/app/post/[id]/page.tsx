@@ -14,6 +14,15 @@ import { ViewsCount } from "@/components/views-count";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth";
 import { formatCompact } from "@/lib/format";
@@ -26,6 +35,7 @@ export default function PostPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const { data: post, isLoading, isError } = useQuery({
     queryKey: qk.post(id),
@@ -68,7 +78,7 @@ export default function PostPage() {
         </p>
         <Button
           onClick={() => router.push("/")}
-          className="mt-4 bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]"
+          className="mt-4 bg-[#ffffff] text-[#141722] hover:bg-[#f1f1f1]"
         >
           К ленте
         </Button>
@@ -182,20 +192,52 @@ export default function PostPage() {
                 onDone={(_likes, _liked, viewsCount) => setViews(viewsCount)}
               />
               {isAuthor && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate()}
-                  className="border border-destructive/40 text-destructive hover:bg-destructive/10"
-                >
-                  {remove.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-4 w-4" />
-                  )}
-                  Удалить
-                </Button>
+                <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={remove.isPending}
+                      className="border border-destructive/40 text-destructive hover:bg-destructive/10"
+                    >
+                      {remove.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                      Удалить
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>
+                        Вы действительно хотите удалить пост
+                      </DialogTitle>
+                      <DialogDescription>
+                        Восстановить его будет невозможно
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <Button
+                        variant="outline"
+                        onClick={() => setConfirmDelete(false)}
+                      >
+                        Отмена
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        onClick={() => remove.mutate()}
+                        disabled={remove.isPending}
+                      >
+                        {remove.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          "Удалить"
+                        )}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
               )}
             </div>
           </div>

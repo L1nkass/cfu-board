@@ -20,7 +20,19 @@ export function Doodles() {
   }
 
   if (isOtherAccount) {
-    return null;
+    return (
+      <div aria-hidden className="account-doodles-other">
+        {/* Искра слева вверху (по референсу) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/doodle-spark.png" alt="" className="doodle-other-spark-left" />
+        {/* Искра справа внизу (по референсу) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/doodle-spark.png" alt="" className="doodle-other-spark-right" />
+        {/* Животное слева внизу (по референсу) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/doodle-creature.png" alt="" className="doodle-other-creature" />
+      </div>
+    );
   }
 
   return (

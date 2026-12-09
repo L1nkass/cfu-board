@@ -101,7 +101,7 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 disabled={form.formState.isSubmitting}
-                className="mt-1 bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]"
+                className="mt-1 bg-[#ffffff] text-[#141722] hover:bg-[#f1f1f1]"
               >
                 {form.formState.isSubmitting ? "Входим…" : "Войти"}
               </Button>

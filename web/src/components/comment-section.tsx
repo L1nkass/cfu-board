@@ -99,8 +99,8 @@ function CommentItem({
             variant="ghost"
             size="sm"
             className={cn(
-              "h-auto gap-1 px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-[#ffe066]",
-              liked.on && "text-[#ffe066]",
+              "h-auto gap-1 px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-[#ffffff]",
+              liked.on && "text-[#ffffff]",
             )}
             onClick={() => {
               if (!user) {
@@ -118,7 +118,7 @@ function CommentItem({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-auto gap-1 px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-[#ffe066]"
+              className="h-auto gap-1 px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-[#ffffff]"
               onClick={() => onReply(comment)}
             >
               <MessageSquare className="h-3.5 w-3.5" /> Ответить
@@ -160,9 +160,11 @@ function CommentItem({
 export function CommentSection({
   postId,
   authorId,
+  showHeader = true,
 }: {
   postId: number;
   authorId: number;
+  showHeader?: boolean;
 }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -194,10 +196,12 @@ export function CommentSection({
 
   return (
     <section className="flex flex-col gap-5">
-      <h2 className="text-lg font-semibold">
-        Комментарии{" "}
-        <span className="text-muted-foreground">({data.length})</span>
-      </h2>
+      {showHeader && (
+        <h2 className="text-lg font-semibold">
+          Комментарии{" "}
+          <span className="text-muted-foreground">({data.length})</span>
+        </h2>
+      )}
 
       {user ? (
         <form
@@ -213,7 +217,7 @@ export function CommentSection({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-auto px-0 text-xs text-muted-foreground underline hover:bg-transparent hover:text-[#ffe066]"
+                className="h-auto px-0 text-xs text-muted-foreground underline hover:bg-transparent hover:text-[#ffffff]"
                 onClick={() => setReplyTo(null)}
               >
                 отменить
@@ -237,7 +241,7 @@ export function CommentSection({
             <Button
               type="submit"
               disabled={create.isPending}
-              className="bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]"
+              className="bg-[#ffffff] text-[#141722] hover:bg-[#f1f1f1]"
             >
               {create.isPending ? "Отправка…" : "Отправить"}
             </Button>

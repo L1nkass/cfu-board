@@ -246,7 +246,7 @@ function UploadsIndicator() {
                   <button
                     type="button"
                     onClick={() => retry(item.id)}
-                    className="mt-1 text-[11px] font-medium text-[#ffe066] hover:underline"
+                    className="mt-1 text-[11px] font-medium text-[#ffffff] hover:underline"
                   >
                     Повторить
                   </button>

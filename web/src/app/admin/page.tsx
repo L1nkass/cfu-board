@@ -222,7 +222,7 @@ export default function AdminPage() {
                     size="sm"
                     disabled={approve.isPending || post.media_status === "processing"}
                     onClick={() => approve.mutate(post.id)}
-                    className="bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]"
+                    className="bg-[#ffffff] text-[#141722] hover:bg-[#f1f1f1]"
                   >
                     <Check className="h-4 w-4" />
                     {post.media_status === "processing"

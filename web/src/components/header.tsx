@@ -123,7 +123,7 @@ export function SiteHeader() {
               >
                 <Link href="/login">Войти</Link>
               </Button>
-              <Button asChild className="bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]">
+              <Button asChild className="bg-[#ffffff] text-[#141722] hover:bg-[#f1f1f1]">
                 <Link href="/register">Регистрация</Link>
               </Button>
             </div>

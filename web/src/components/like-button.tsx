@@ -70,8 +70,8 @@ export function LikeButton({
       onClick={toggle}
       aria-label={state.liked ? "Убрать лайк" : "Поставить лайк"}
       className={cn(
-        "h-auto gap-1.5 rounded-full px-2 py-1 text-sm text-muted-foreground hover:bg-transparent hover:text-[#ffe066]",
-        state.liked && "text-[#ffe066]",
+        "h-auto gap-1.5 rounded-full px-2 py-1 text-sm text-muted-foreground hover:bg-transparent hover:text-[#ffffff]",
+        state.liked && "text-[#ffffff]",
         className,
       )}
     >
