@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { formatCompact } from "@/lib/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { AdminBadge } from "@/components/admin-badge";
 import { AddPostButton } from "@/components/add-post-button";
@@ -50,18 +51,25 @@ export function ProfileView({
   const { reloadUser, logout } = useAuth();
   const router = useRouter();
   const [uploading, setUploading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendEmail, setResendEmail] = useState(profile.email ?? "");
   const fileInput = useRef<HTMLInputElement>(null);
 
   const resend = async () => {
+    setResending(true);
     try {
       await api<SuccessResponse>("/resend-verification", {
         method: "POST",
-        json: { email: profile.email },
+        json: { email: resendEmail },
         noRefresh: true,
       });
       toast.success("Письмо отправлено (если аккаунт не подтверждён)");
+      await reloadUser();
+      setResendEmail(profile.email ?? "");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Не удалось отправить");
+    } finally {
+      setResending(false);
     }
   };
 
@@ -163,6 +171,24 @@ export function ProfileView({
             <span className="mt-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
               {profile.is_verified ? "в сети" : "не подтверждён"}
             </span>
+            {isOwn && !profile.is_verified && (
+              <div className="mt-3 flex flex-col gap-2">
+                <Input
+                  type="email"
+                  placeholder="Введите email"
+                  value={resendEmail}
+                  onChange={(e) => setResendEmail(e.target.value)}
+                  className="w-full text-sm"
+                />
+                <Button
+                  onClick={resend}
+                  disabled={resending}
+                  className="w-full bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b] disabled:opacity-60 disabled:pointer-events-none"
+                >
+                  {resending ? "Отправка…" : "Отправить письмо ещё раз"}
+                </Button>
+              </div>
+            )}
           </div>
         </div>
         <input
