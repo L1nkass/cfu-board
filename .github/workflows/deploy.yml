@@ -20,7 +20,7 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SSH_PORT || 22 }}
           script: |
-            cd /home/l1nkass/MEGA/unik/project/cfu-board
+            cd /root/project/cfu-board
             git fetch origin main
             git reset --hard origin/main
             docker compose up -d --build
