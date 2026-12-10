@@ -16,6 +16,7 @@ import (
 	"cfu-board/internal/models"
 	"cfu-board/internal/modules/comment/repository"
 	postrepo "cfu-board/internal/modules/post/repository"
+	userrepo "cfu-board/internal/modules/user/repository"
 	"cfu-board/internal/platform/database"
 	"cfu-board/internal/platform/middleware"
 
@@ -368,9 +369,11 @@ func UnlikeCommentHandler() http.HandlerFunc {
 
 // DeleteCommentHandler обрабатывает удаление комментария
 // (DELETE /posts/{id}/comments/{commentID}). Требует авторизацию: удалить может
-// автор комментария либо автор поста, под которым тот оставлен (403 иначе).
-// Комментарий обязан принадлежать указанному посту (404), иначе — это чужой
-// ресурс в контексте этого пути. Условие прав дублируется в самом SQL (атомарная
+// автор комментария, автор публикации, под которой тот оставлен, либо
+// администратор (403 иначе). Комментарий обязан принадлежать указанному посту
+// (404), иначе — это чужой ресурс в контексте этого пути. Администратор может
+// удалить любой комментарий независимо от автора и статуса модерации поста.
+// Условие прав для автора/автора поста дублируется в самом SQL (атомарная
 // защита от гонок). Ответ — {status, message} по схеме Success.
 func DeleteCommentHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -397,18 +400,27 @@ func DeleteCommentHandler() http.HandlerFunc {
 			return
 		}
 
-		userRepo := repository.NewRepository(database.GlobalPool)
+		commentRepo := repository.NewRepository(database.GlobalPool)
+		userRepo := userrepo.NewUserRepository(database.GlobalPool)
+		postRepo := postrepo.NewRepository(database.GlobalPool)
 		dbCtx, cancel := context.WithTimeout(r.Context(), middleware.DbOpTimeout)
 		defer cancel()
 
-		// Грузим пост: чтобы отличить «не существует» (404) от «чужой» (403)
-		// — автор поста тоже имеет право удалять комментарии под ним.
-		post, ok := middleware.LoadVisiblePost(w, postrepo.NewRepository(database.GlobalPool), dbCtx, postID, actorID)
-		if !ok {
+		// Грузим пост без фильтра видимости: нам нужен только его author_id для
+		// проверки прав, и администратор должен иметь возможность удалить
+		// комментарий под постом любого статуса модерации.
+		post, err := postRepo.GetPostByID(dbCtx, postID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				middleware.RespondWithError(w, http.StatusNotFound, "Публикация не найдена")
+				return
+			}
+			slog.Error("не удалось загрузить публикацию для удаления комментария", "post_id", postID, "error", err)
+			middleware.RespondWithError(w, http.StatusInternalServerError, "Ошибка сервера при загрузке публикации")
 			return
 		}
 
-		comment, err := userRepo.GetCommentByID(dbCtx, commentID)
+		comment, err := commentRepo.GetCommentByID(dbCtx, commentID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				middleware.RespondWithError(w, http.StatusNotFound, "Комментарий не найден")
@@ -424,13 +436,35 @@ func DeleteCommentHandler() http.HandlerFunc {
 			return
 		}
 
-		if comment.AuthorID != actorID && post.AuthorID != actorID {
-			middleware.RespondWithError(w, http.StatusForbidden, "Удалить комментарий может только его автор или автор публикации")
-			return
+		// Права: автор комментария, автор публикации или администратор.
+		isAuthor := comment.AuthorID == actorID
+		isPostAuthor := post.AuthorID == actorID
+		if !isAuthor && !isPostAuthor {
+			actor, err := userRepo.GetByID(dbCtx, actorID)
+			if err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					middleware.RespondWithError(w, http.StatusNotFound, "Пользователь не найден")
+					return
+				}
+				slog.Error("не удалось загрузить пользователя для проверки прав", "user_id", actorID, "error", err)
+				middleware.RespondWithError(w, http.StatusInternalServerError, "Ошибка сервера при проверке прав доступа")
+				return
+			}
+			if !actor.IsAdmin {
+				middleware.RespondWithError(w, http.StatusForbidden, "Удалить комментарий может только его автор, автор публикации или администратор")
+				return
+			}
 		}
 
-		// Права проверяются ещё раз прямо в SQL — защита от гонок.
-		deleted, err := userRepo.DeleteCommentByID(dbCtx, commentID, actorID)
+		// Удаляем: для автора комментария или автора поста — с проверкой прав
+		// в SQL (защита от гонок), для администратора — по ID независимо от
+		// автора.
+		var deleted bool
+		if isAuthor || isPostAuthor {
+			deleted, err = commentRepo.DeleteCommentByID(dbCtx, commentID, actorID)
+		} else {
+			deleted, err = commentRepo.DeleteCommentByIDAdmin(dbCtx, commentID)
+		}
 		if err != nil {
 			slog.Error("не удалось удалить комментарий из БД", "comment_id", commentID, "actor_id", actorID, "error", err)
 			middleware.RespondWithError(w, http.StatusInternalServerError, "Ошибка сервера при удалении комментария")

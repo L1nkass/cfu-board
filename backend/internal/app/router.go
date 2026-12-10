@@ -162,6 +162,11 @@ func NewRouter(
 		postHandler.AdminModeratePostHandler(models.PostStatusRejected),
 		auth,
 	))
+	// Повторная попытка обработки медиа, дошедшей до статуса failed.
+	mux.Handle("POST /admin/media-jobs/{id}/retry", chain(
+		postHandler.AdminRetryMediaJobHandler(),
+		auth,
+	))
 
 	// --- Likes ---
 	mux.Handle("POST /posts/{id}/likes", chain(

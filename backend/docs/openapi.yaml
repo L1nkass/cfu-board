@@ -1204,8 +1204,9 @@ paths:
       tags: [posts]
       summary: Удалить комментарий
       description: |
-        Удалить комментарий может его автор либо автор поста, под которым
-        тот оставлен. Требует заголовок `Authorization: Bearer <token>`.
+        Удалить комментарий может его автор, автор поста, под которым тот
+        оставлен, либо администратор (любой комментарий независимо от автора).
+        Требует заголовок `Authorization: Bearer <token>`.
       security:
         - bearerAuth: []
       parameters:
@@ -1243,7 +1244,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Пользователь не является автором комментария или поста
+          description: Пользователь не является автором комментария, автором поста или администратором
           content:
             application/json:
               schema:
@@ -1550,6 +1551,56 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '404':
           description: Публикация не найдена
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /admin/media-jobs/{id}/retry:
+    post:
+      tags: [admin]
+      summary: Повторить обработку медиа (только для админов)
+      description: >
+        Сбрасывает задачу обработки медиа со статуса `failed` обратно в `queued`
+        с попытками = 0, после чего фоновый воркер подхватит её при следующем
+        опросе. Доступно только администраторам.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+          description: Идентификатор задачи обработки медиа (media_jobs.id)
+      responses:
+        '200':
+          description: Задача возвращена в очередь на обработку
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:   { type: string, example: success }
+                  message:  { type: string, example: Задача возвращена в очередь на обработку }
+                  job_id:   { type: integer, example: 7 }
+                  actor_id: { type: integer, example: 1 }
+        '400':
+          description: Некорректный идентификатор задачи
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Отсутствует или недействителен токен
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Доступ запрещён (не администратор)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Задача не найдена или не находится в статусе failed
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

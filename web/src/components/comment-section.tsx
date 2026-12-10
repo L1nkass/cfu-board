@@ -44,7 +44,7 @@ function CommentItem({
     count: comment.likes_count,
   });
 
-  const canDelete = user && (user.id === comment.author_id || canModeratePost);
+  const canDelete = user && (user.id === comment.author_id || canModeratePost || user.is_admin);
 
   const del = useMutation({
     mutationFn: () => deleteComment(postId, comment.id),

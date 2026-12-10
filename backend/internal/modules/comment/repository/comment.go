@@ -218,6 +218,18 @@ func (r *Repository) DeleteCommentByID(ctx context.Context, id, actorID int) (bo
 	return res.RowsAffected() > 0, nil
 }
 
+// DeleteCommentByIDAdmin удаляет комментарий по идентификатору независимо от
+// автора. Предназначено для администраторов. Возвращает false, если записи с
+// таким ID не нашлось.
+func (r *Repository) DeleteCommentByIDAdmin(ctx context.Context, id int) (bool, error) {
+	query := `DELETE FROM comments WHERE id = $1`
+	res, err := r.pool.Exec(ctx, query, id)
+	if err != nil {
+		return false, err
+	}
+	return res.RowsAffected() > 0, nil
+}
+
 // Repository — репозиторий модуля (пул соединений).
 type Repository struct {
 	pool *pgxpool.Pool

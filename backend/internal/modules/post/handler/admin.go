@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -169,6 +170,53 @@ func AdminModeratePostHandler(action string) http.HandlerFunc {
 			"message": msg,
 			"post_id": postID,
 			"action":  action,
+		})
+	}
+}
+
+// AdminRetryMediaJobHandler обрабатывает POST /admin/media-jobs/{id}/retry —
+// повторную попытку обработки медиа, которая дошла до статуса failed.
+// Сбрасывает задачу в queued с attempts = 0, после чего воркер подхватит её
+// при следующем опросе. Доступно только админам.
+func AdminRetryMediaJobHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			middleware.RespondWithError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+			return
+		}
+		adminID, ok := requireAdmin(w, r)
+		if !ok {
+			return
+		}
+
+		jobID, err := strconv.Atoi(strings.TrimSpace(r.PathValue("id")))
+		if err != nil || jobID <= 0 {
+			middleware.RespondWithError(w, http.StatusBadRequest, "Некорректный идентификатор задачи обработки медиа")
+			return
+		}
+
+		postRepo := repository.NewRepository(database.GlobalPool)
+		ctx, cancel := context.WithTimeout(r.Context(), adminOpTimeout)
+		defer cancel()
+
+		reset, err := postRepo.ResetFailedMediaJob(ctx, jobID)
+		if err != nil {
+			slog.Error("не удалось сбросить задачу обработки медиа", "job_id", jobID, "error", err)
+			middleware.RespondWithError(w, http.StatusInternalServerError, "Ошибка сервера при сбросе задачи")
+			return
+		}
+		if !reset {
+			middleware.RespondWithError(w, http.StatusNotFound, "Задача не найдена или не находится в статусе failed")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]any{
+			"status":  "success",
+			"message": "Задача возвращена в очередь на обработку",
+			"job_id":  jobID,
+			"actor_id": adminID,
 		})
 	}
 }

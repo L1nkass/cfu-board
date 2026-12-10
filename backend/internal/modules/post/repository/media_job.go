@@ -92,6 +92,20 @@ func (r *Repository) UpdateMediaJobFiles(ctx context.Context, id int, imagePath,
 	return err
 }
 
+// ResetFailedMediaJob сбрасывает задачу со статуса failed обратно в queued с
+// попытками = 0 и пустой ошибкой, чтобы воркер мог взять её в работу повторно.
+// Возвращает false, если задачи с таким ID не нашлось или она не в статусе failed.
+func (r *Repository) ResetFailedMediaJob(ctx context.Context, id int) (bool, error) {
+	query := `UPDATE media_jobs
+		SET status = $1, attempts = 0, last_error = NULL, updated_at = NOW()
+		WHERE id = $2 AND status = $3`
+	res, err := r.pool.Exec(ctx, query, models.MediaJobQueued, id, models.MediaJobFailed)
+	if err != nil {
+		return false, err
+	}
+	return res.RowsAffected() > 0, nil
+}
+
 // ListQueuedMediaJobIDs возвращает ID задач, ожидающих обработки (старые сверху).
 func (r *Repository) ListQueuedMediaJobIDs(ctx context.Context, limit int) ([]int, error) {
 	query := `SELECT id FROM media_jobs

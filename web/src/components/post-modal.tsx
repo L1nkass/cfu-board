@@ -301,7 +301,7 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
                 className="text-base"
                 onDone={(_likes, _liked, viewsCount) => setViews(viewsCount)}
               />
-              {isAuthor && (
+              {(isAuthor || (user && user.is_admin)) && (
                 <Button
                   variant="secondary"
                   size="sm"
