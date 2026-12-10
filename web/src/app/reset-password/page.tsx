@@ -1,9 +1,10 @@
 import { ResetPasswordForm } from "./ResetPasswordForm";
 
-export default function ResetPasswordPage({
+export default async function ResetPasswordPage({
   searchParams,
 }: {
-  searchParams: { token?: string };
+  searchParams: Promise<{ token?: string }>;
 }) {
-  return <ResetPasswordForm initialToken={searchParams.token ?? ""} />;
+  const params = await searchParams;
+  return <ResetPasswordForm initialToken={params.token ?? ""} />;
 }
