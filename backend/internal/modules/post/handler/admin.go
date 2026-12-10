@@ -102,6 +102,36 @@ func AdminListPendingHandler() http.HandlerFunc {
 	}
 }
 
+// AdminPendingCountHandler обрабатывает GET /admin/posts/pending/count —
+// возвращает количество постов, ожидающих модерации (для бейджа-счётчика в
+// админ-навигации). Доступен только админам.
+func AdminPendingCountHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			middleware.RespondWithError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+			return
+		}
+		if _, ok := requireAdmin(w, r); !ok {
+			return
+		}
+
+		postRepo := repository.NewRepository(database.GlobalPool)
+		ctx, cancel := context.WithTimeout(r.Context(), adminOpTimeout)
+		defer cancel()
+
+		count, err := postRepo.CountPendingPosts(ctx)
+		if err != nil {
+			slog.Error("не удалось посчитать посты на модерации", "error", err)
+			middleware.RespondWithError(w, http.StatusInternalServerError, "Ошибка сервера при подсчёте постов на модерации")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]any{"count": count})
+	}
+}
+
 // moderationInput — тело запроса отклонения поста.
 type moderationInput struct {
 	Reason string `json:"reason"` // причина отказа (опционально)

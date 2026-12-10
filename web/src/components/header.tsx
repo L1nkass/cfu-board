@@ -7,6 +7,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { fetchPendingCount, qk } from "@/lib/queries";
 
 type Theme = "dark" | "light";
 
@@ -73,6 +75,12 @@ export function SiteHeader() {
   const { user, loading } = useAuth();
   const pathname = usePathname();
 
+  const { data: pendingCount } = useQuery({
+    queryKey: qk.pendingCount,
+    queryFn: fetchPendingCount,
+    enabled: !!user?.is_admin,
+  });
+
   const navLink = (href: string, label: string) => (
     <Link
       href={href}
@@ -94,7 +102,25 @@ export function SiteHeader() {
 
       {/* Навигация и профиль справа. */}
       <div className="ml-auto flex items-center gap-2">
-        {user?.is_admin && navLink("/admin", "Модерация")}
+        {user?.is_admin && (
+          <Link
+            href="/admin"
+            className={cn(
+              "relative rounded-md px-3 py-2 text-sm font-medium text-foreground/70 transition-colors hover:text-[#ffe066]",
+              pathname === "/admin" && "bg-secondary text-foreground",
+            )}
+          >
+            Модерация
+            {pendingCount && pendingCount.count > 0 && (
+              <span
+                className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#ffe066] text-[#141722] text-[10px] font-bold"
+                aria-label={`Постов на модерации: ${pendingCount.count}`}
+              >
+                {pendingCount.count}
+              </span>
+            )}
+          </Link>
+        )}
         <ThemeToggle />
 
         {!loading &&

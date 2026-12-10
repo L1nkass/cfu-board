@@ -22,6 +22,7 @@ export const qk = {
   userPosts: (id: number) => ["userPosts", id] as const,
   userStats: (id: number) => ["userStats", id] as const,
   pending: ["pending"] as const,
+  pendingCount: ["pendingCount"] as const,
 };
 
 export const PAGE_SIZE = 12;
@@ -56,6 +57,10 @@ export function fetchUserPosts(id: number): Promise<Post[]> {
 
 export function fetchPending(): Promise<Post[]> {
   return api<Post[]>("/admin/posts/pending?limit=100&offset=0");
+}
+
+export function fetchPendingCount(): Promise<{ count: number }> {
+  return api<{ count: number }>("/admin/posts/pending/count");
 }
 
 export function likePost(id: number, on: boolean): Promise<PostLikeResponse> {

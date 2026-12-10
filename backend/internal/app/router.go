@@ -154,6 +154,10 @@ func NewRouter(
 		postHandler.AdminListPendingHandler(),
 		auth,
 	))
+	mux.Handle("GET /admin/posts/pending/count", chain(
+		postHandler.AdminPendingCountHandler(),
+		auth,
+	))
 	mux.Handle("POST /admin/posts/{id}/approve", chain(
 		postHandler.AdminModeratePostHandler(models.PostStatusApproved),
 		auth,
