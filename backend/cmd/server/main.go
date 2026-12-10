@@ -54,8 +54,9 @@ func main() {
 	userRepo := userrepo.NewUserRepository(database.GlobalPool)
 	refreshRepo := authrepo.NewRefreshTokenRepository(database.GlobalPool)
 	verifRepo := authrepo.NewEmailVerificationRepository(database.GlobalPool)
+	passResetRepo := authrepo.NewPasswordResetRepository(database.GlobalPool)
 	mailService := service.NewMailService(cfg.SMTP)
-	authService := service.NewAuthService(userRepo, refreshRepo, verifRepo, mailService, cfg)
+	authService := service.NewAuthService(userRepo, refreshRepo, verifRepo, passResetRepo, mailService, cfg)
 
 	// 4.1 Инициализация хранилища медиафайлов (локальный диск или MinIO) и
 	// его подготовка (создание каталога/бакета + политика публичного чтения).

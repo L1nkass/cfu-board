@@ -22,6 +22,17 @@ type ResendVerificationInput struct {
 	Email string `json:"email"`
 }
 
+// ForgotPasswordInput — входные данные для запроса восстановления пароля.
+type ForgotPasswordInput struct {
+	Email string `json:"email"`
+}
+
+// ResetPasswordInput — входные данные для сброса пароля по токену из письма.
+type ResetPasswordInput struct {
+	Token    string `json:"token"`
+	Password string `json:"password"`
+}
+
 type LoginInput struct {
 	Login    string `json:"login"`
 	Password string `json:"password"`
@@ -292,5 +303,83 @@ func ResendVerificationHandler(authService *service.AuthService) http.HandlerFun
 		json.NewEncoder(w).Encode(JSONSuccess{
 			Message: "Если аккаунт с таким email существует и не подтверждён, письмо отправлено",
 		})
+	}
+}
+
+// ForgotPasswordHandler обрабатывает POST /forgot-password: инициирует
+// восстановление пароля по email. Отвечает нейтрально (не раскрывает,
+// существует ли адрес), защищён cooldown'ом и лимитом на стороне сервиса.
+func ForgotPasswordHandler(authService *service.AuthService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			middleware.RespondWithError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+			return
+		}
+
+		r.Body = http.MaxBytesReader(w, r.Body, 1048576)
+
+		var input ForgotPasswordInput
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			middleware.RespondWithError(w, http.StatusBadRequest, "Некорректный формат JSON")
+			return
+		}
+
+		if err := authService.ForgotPassword(r.Context(), input.Email); err != nil {
+			switch {
+			case errors.Is(err, service.ErrInvalidInput):
+				middleware.RespondWithError(w, http.StatusBadRequest, err.Error())
+			default:
+				middleware.RespondWithError(w, http.StatusInternalServerError, "Не удалось отправить письмо, попробуйте позже")
+			}
+			return
+		}
+
+		// Нейтральный ответ, чтобы не раскрывать статус адреса.
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(JSONSuccess{
+			Message: "Если аккаунт с таким email существует, письмо со ссылкой для восстановления пароля отправлено",
+		})
+	}
+}
+
+// ResetPasswordHandler обрабатывает POST /reset-password: сбрасывает пароль
+// по токену из письма.
+func ResetPasswordHandler(authService *service.AuthService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			middleware.RespondWithError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+			return
+		}
+
+		r.Body = http.MaxBytesReader(w, r.Body, 1048576)
+
+		var input ResetPasswordInput
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			middleware.RespondWithError(w, http.StatusBadRequest, "Некорректный формат JSON")
+			return
+		}
+
+		if err := authService.ResetPassword(r.Context(), input.Token, input.Password); err != nil {
+			switch {
+			case errors.Is(err, service.ErrResetTokenInvalid):
+				middleware.RespondWithError(w, http.StatusBadRequest, "Ссылка для восстановления недействительна")
+			case errors.Is(err, service.ErrResetTokenExpired):
+				middleware.RespondWithError(w, http.StatusBadRequest, "Срок действия ссылки истёк, запросите новый")
+			case errors.Is(err, service.ErrResetTokenAlreadyUsed):
+				middleware.RespondWithError(w, http.StatusBadRequest, "Ссылка для восстановления уже была использована")
+			case errors.Is(err, service.ErrPasswordLength):
+				middleware.RespondWithError(w, http.StatusBadRequest, err.Error())
+			case errors.Is(err, service.ErrUserNotFound):
+				middleware.RespondWithError(w, http.StatusNotFound, err.Error())
+			default:
+				middleware.RespondWithError(w, http.StatusInternalServerError, "Не удалось сбросить пароль")
+			}
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(JSONSuccess{Message: "Пароль успешно изменён. Теперь вы можете войти с новым паролем."})
 	}
 }

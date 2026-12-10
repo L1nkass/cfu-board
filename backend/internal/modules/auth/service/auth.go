@@ -35,20 +35,23 @@ var (
 	ErrUsernameTaken    = errors.New("это имя пользователя уже занято")
 	ErrEmailRegistered  = errors.New("этот email уже зарегистрирован")
 	ErrAuthFailed       = errors.New("неверный логин или пароль")
-	ErrTokenInvalid     = errors.New("ссылка для верификации недействительна или её срок исчек")
+	ErrTokenInvalid     = errors.New("ссылка для верификации недействительна или её срок истёк")
 	ErrTokenExpired     = errors.New("срок действия токена истёк")
 	ErrTokenAlreadyUsed = errors.New("токен уже был использован")
 	ErrUserNotFound     = errors.New("пользователь не найден")
 	ErrAlreadyVerified  = errors.New("аккаунт уже был успешно подтвержден ранее")
 	ErrInternal         = errors.New("внутренняя ошибка сервера")
+
+	// Ошибки восстановления пароля.
+	ErrResetTokenInvalid     = errors.New("ссылка для восстановления пароля недействительна или её срок истёк")
+	ErrResetTokenExpired     = errors.New("срок действия ссылки для восстановления истёк")
+	ErrResetTokenAlreadyUsed = errors.New("ссылка для восстановления уже была использована")
 )
 
 var (
 	emailRegex    = regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`)
 	usernameRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 )
-
-
 
 // LoginResult — структура для передачи результатов авторизации в хендлер.
 // Содержит пару токенов: короткоживущий access и долгоживущий refresh.
@@ -65,23 +68,29 @@ type AuthService struct {
 	userRepo       *userrepo.UserRepository
 	refreshRepo    *authrepo.RefreshTokenRepository
 	verifRepo      *authrepo.EmailVerificationRepository
+	passResetRepo  *authrepo.PasswordResetRepository
 	mailService    MailService
 	jwtSecret      []byte
 	accessTTL      time.Duration
 	refreshTTL     time.Duration
 	verifTTL       time.Duration
+	passResetTTL   time.Duration
 	resendCooldown time.Duration
+	resetCooldown  time.Duration
 	maxVerifPerHr  int
+	maxResetPerHr  int
 	baseURL        string
 }
 
 // NewAuthService — конструктор сервиса авторизации. Зависимости (репозиторий
 // пользователей, репозиторий refresh-токенов, репозиторий токенов верификации,
-// почтовый сервис, конфигурация) передаются извне (проброс зависимостей).
+// репозиторий токенов восстановления пароля, почтовый сервис, конфигурация)
+// передаются извне (проброс зависимостей).
 func NewAuthService(
 	repo *userrepo.UserRepository,
 	refreshRepo *authrepo.RefreshTokenRepository,
 	verifRepo *authrepo.EmailVerificationRepository,
+	passResetRepo *authrepo.PasswordResetRepository,
 	mail MailService,
 	cfg *config.Config,
 ) *AuthService {
@@ -89,13 +98,17 @@ func NewAuthService(
 		userRepo:       repo,
 		refreshRepo:    refreshRepo,
 		verifRepo:      verifRepo,
+		passResetRepo:  passResetRepo,
 		mailService:    mail,
 		jwtSecret:      []byte(cfg.JWT.Secret),
 		accessTTL:      cfg.JWT.AccessTTL,
 		refreshTTL:     cfg.JWT.RefreshTTL,
 		verifTTL:       cfg.Verification.TokenTTL,
+		passResetTTL:   cfg.PasswordReset.TokenTTL,
 		resendCooldown: cfg.Verification.ResendCooldown,
+		resetCooldown:  cfg.PasswordReset.ResendCooldown,
 		maxVerifPerHr:  cfg.Verification.MaxPerHour,
+		maxResetPerHr:  cfg.PasswordReset.MaxPerHour,
 		baseURL:        cfg.PublicBaseURL,
 	}
 }
@@ -512,5 +525,156 @@ func (s *AuthService) ResendVerification(ctx context.Context, email string) erro
 	}
 
 	slog.Info("отправлено повторное письмо верификации", "user_id", user.ID, "email", user.Email)
+	return nil
+}
+
+// issuePasswordReset создаёт новый токен восстановления пароля, сохраняет в БД
+// только его SHA-256 хеш и синхронно отправляет письмо со ссылкой. Инвалидирует
+// прежние активные токены пользователя, чтобы старые ссылки перестали работать.
+func (s *AuthService) issuePasswordReset(ctx context.Context, user *models.User) error {
+	if err := s.passResetRepo.InvalidateActiveForUser(ctx, user.ID); err != nil {
+		return err
+	}
+
+	rawToken, err := generateSecureToken()
+	if err != nil {
+		return err
+	}
+	if err := s.passResetRepo.Create(ctx, user.ID, hashToken(rawToken), time.Now().Add(s.passResetTTL)); err != nil {
+		return err
+	}
+
+	link := fmt.Sprintf("%s/reset-password?token=%s", s.baseURL, rawToken)
+	if s.mailService != nil {
+		if err := s.mailService.SendPasswordResetEmail(user.Email, user.Username, link); err != nil {
+			return err
+		}
+		slog.Info("письмо с восстановлением пароля отправлено", "email", user.Email)
+	}
+	return nil
+}
+
+// ForgotPassword инициирует восстановление пароля по email.
+// Ради безопасности отвечает нейтрально — не раскрывает, существует ли адрес:
+// в «непалящих» случаях возвращает nil, причина пишется только в лог.
+// Защищено cooldown'ом и лимитом писем в час.
+func (s *AuthService) ForgotPassword(ctx context.Context, email string) error {
+	email = strings.TrimSpace(strings.ToLower(email))
+	if email == "" {
+		return ErrInvalidInput
+	}
+
+	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	user, err := s.userRepo.GetByUsernameOrEmail(dbCtx, email, email)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			slog.Info("forgot-password: аккаунт не найден", "email", email)
+			return nil
+		}
+		slog.Error("ошибка БД при forgot-password", "error", err)
+		return ErrInternal
+	}
+
+	// Cooldown: сравниваем время последней отправки с текущим моментом.
+	lastSent, err := s.passResetRepo.LastCreatedAt(dbCtx, user.ID)
+	if err != nil {
+		slog.Error("ошибка БД при проверке cooldown восстановления", "error", err)
+		return ErrInternal
+	}
+	if !lastSent.IsZero() && time.Since(lastSent) < s.resetCooldown {
+		slog.Info("forgot-password: сработал cooldown", "user_id", user.ID)
+		return nil
+	}
+
+	// Лимит частоты: не более maxResetPerHr писем за последний час.
+	count, err := s.passResetRepo.CountSince(dbCtx, user.ID, time.Now().Add(-time.Hour))
+	if err != nil {
+		slog.Error("ошибка БД при подсчёте лимита восстановления", "error", err)
+		return ErrInternal
+	}
+	if count >= s.maxResetPerHr {
+		slog.Warn("forgot-password: превышен лимит писем в час", "user_id", user.ID, "count", count)
+		return nil
+	}
+
+	// Всё хорошо — выпускаем новый токен (старые инвалидируются внутри) и шлём письмо.
+	if err := s.issuePasswordReset(dbCtx, user); err != nil {
+		slog.Error("не удалось отправить письмо восстановления пароля",
+			"user_id", user.ID,
+			"error", err,
+		)
+		return ErrInternal
+	}
+
+	slog.Info("отправлено письмо восстановления пароля", "user_id", user.ID, "email", user.Email)
+	return nil
+}
+
+// ResetPassword сбрасывает пароль по токену из письма.
+// Токен opaque: ищем его SHA-256 хеш в БД, проверяем срок и статус,
+// хешируем новый пароль через bcrypt, обновляем пароль пользователя и
+// помечаем токен использованным.
+func (s *AuthService) ResetPassword(ctx context.Context, tokenParam, newPassword string) error {
+	tokenParam = strings.TrimSpace(tokenParam)
+	if tokenParam == "" {
+		return ErrResetTokenInvalid
+	}
+	if len(newPassword) < 8 || len(newPassword) > 72 {
+		return ErrPasswordLength
+	}
+
+	dbCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+
+	reset, err := s.passResetRepo.GetByHash(dbCtx, hashToken(tokenParam))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResetTokenInvalid
+		}
+		slog.Error("ошибка БД при восстановлении пароля", "error", err)
+		return ErrInternal
+	}
+
+	if reset.IsUsed() {
+		return ErrResetTokenAlreadyUsed
+	}
+	if reset.IsExpired() {
+		return ErrResetTokenExpired
+	}
+
+	user, err := s.userRepo.GetByID(dbCtx, reset.UserID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrUserNotFound
+		}
+		slog.Error("ошибка БД при получении пользователя для сброса пароля", "error", err)
+		return ErrInternal
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		slog.Error("ошибка хэширования пароля bcrypt", "error", err)
+		return ErrInternal
+	}
+
+	if err := s.userRepo.UpdatePassword(dbCtx, user.ID, string(hashedPassword)); err != nil {
+		slog.Error("не удалось обновить пароль пользователя",
+			"user_id", user.ID,
+			"error", err,
+		)
+		return ErrInternal
+	}
+
+	// Одноразовость: токен больше недействителен.
+	if err := s.passResetRepo.MarkUsed(dbCtx, reset.ID); err != nil {
+		slog.Warn("не удалось пометить токен восстановления использованным",
+			"reset_id", reset.ID,
+			"error", err,
+		)
+	}
+
+	slog.Info("пароль пользователя сброшен через email", "username", user.Username, "user_id", user.ID)
 	return nil
 }

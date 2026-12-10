@@ -112,6 +112,12 @@ export default function LoginPage() {
                   Зарегистрироваться
                 </Link>
               </p>
+              <p className="text-center text-sm text-muted-foreground">
+                Забыли пароль?{" "}
+                <Link href="/forgot-password" className="text-[#ffe066] hover:underline">
+                  Восстановить по email
+                </Link>
+              </p>
             </form>
           </Form>
         </CardContent>

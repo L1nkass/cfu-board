@@ -29,6 +29,10 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   /** Перечитать /users/me (например, после верификации email). */
   reloadUser: () => Promise<OwnProfile | null>;
+  /** Запросить письмо со ссылкой для восстановления пароля (POST /forgot-password). */
+  forgotPassword: (email: string) => Promise<SuccessResponse>;
+  /** Сбросить пароль по токену из письма (POST /reset-password). */
+  resetPassword: (token: string, password: string) => Promise<SuccessResponse>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -105,9 +109,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const forgotPassword = useCallback(
+    async (email: string) =>
+      api<SuccessResponse>("/forgot-password", {
+        method: "POST",
+        json: { email },
+        noRefresh: true,
+      }),
+    [],
+  );
+
+  const resetPassword = useCallback(
+    async (token: string, password: string) =>
+      api<SuccessResponse>("/reset-password", {
+        method: "POST",
+        json: { token, password },
+        noRefresh: true,
+      }),
+    [],
+  );
+
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, reloadUser }}
+      value={{
+        user,
+        loading,
+        login,
+        register,
+        logout,
+        reloadUser,
+        forgotPassword,
+        resetPassword,
+      }}
     >
       {children}
     </AuthContext.Provider>

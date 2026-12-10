@@ -39,6 +39,8 @@ func TestRouter_Smoke(t *testing.T) {
 		{http.MethodPost, "/refresh", http.StatusBadRequest},
 		{http.MethodPost, "/logout", http.StatusBadRequest},
 		{http.MethodPost, "/resend-verification", http.StatusBadRequest},
+		{http.MethodPost, "/forgot-password", http.StatusBadRequest},
+		{http.MethodPost, "/reset-password", http.StatusBadRequest},
 		// Posts: лента vs один пост — конфликт шаблонов ловится здесь.
 		{http.MethodGet, "/posts", http.StatusInternalServerError},   // роут есть, дальше нужна БД
 		{http.MethodPost, "/posts", http.StatusUnauthorized},         // создание требует авторизации

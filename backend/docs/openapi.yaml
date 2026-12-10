@@ -531,6 +531,88 @@ paths:
           $ref: '#/components/responses/InternalError'
 
 
+  /forgot-password:
+    post:
+      tags: [auth]
+      summary: Запрос восстановления пароля
+      description: |
+        Инициирует восстановление пароля по email. На этот адрес уйдёт письмо
+        со ссылкой `/reset-password?token=...` для установки нового пароля.
+        Ссылка одноразовая и действует ограниченное время (по умолчанию 15 минут).
+        Защищено cooldown'ом (интервал между запросами) и лимитом писем в час.
+        Ради безопасности отвечает нейтрально — не раскрывает, существует ли
+        адрес в системе.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordInput'
+            example:
+              email: ivan@example.com
+      responses:
+        '200':
+          description: |
+            Нейтральный ответ. Если аккаунт с таким email существует — письмо
+            со ссылкой для восстановления будет отправлено (с учётом cooldown/лимита).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '400':
+          description: Некорректный запрос (пустой email)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /reset-password:
+    post:
+      tags: [auth]
+      summary: Сброс пароля по токену из письма
+      description: |
+        Устанавливает новый пароль по одноразовой ссылке из письма
+        восстановления. Токен проверяется по хешу в БД: срок действия и
+        статус (использован/не использован). После успешного сброса токен
+        помечается использованным, а старые ссылки перестают действовать.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordInput'
+            example:
+              token: aBcD1234rawTokenFromEmail
+              password: Sup3rSecret!
+      responses:
+        '200':
+          description: Пароль успешно изменён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '400':
+          description: Ссылка недействительна, уже использована, истекла или неверный пароль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+
   /posts:
     get:
       tags: [posts]
@@ -1794,6 +1876,26 @@ components:
         email:
           type: string
           format: email
+
+    ForgotPasswordInput:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+
+    ResetPasswordInput:
+      type: object
+      required: [token, password]
+      properties:
+        token:
+          type: string
+          description: Одноразовый токен восстановления из ссылки в письме
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
 
     UserObject:
       type: object

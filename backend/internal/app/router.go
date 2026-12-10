@@ -81,6 +81,14 @@ func NewRouter(
 		authHandler.ResendVerificationHandler(authService),
 		authRateLimit,
 	))
+	mux.Handle("POST /forgot-password", chain(
+		authHandler.ForgotPasswordHandler(authService),
+		authRateLimit,
+	))
+	mux.Handle("POST /reset-password", chain(
+		authHandler.ResetPasswordHandler(authService),
+		authRateLimit,
+	))
 
 	// --- Users: профили ---
 	// Важно: "GET /users/me" регистрируем раньше/наряду с "GET /users/{id}".

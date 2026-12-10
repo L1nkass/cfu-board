@@ -25,10 +25,15 @@ func newSvcForValidation() *AuthService {
 			ResendCooldown: 60 * time.Second,
 			MaxPerHour:     3,
 		},
+		PasswordReset: config.PasswordResetConfig{
+			TokenTTL:       time.Hour,
+			ResendCooldown: 60 * time.Second,
+			MaxPerHour:     3,
+		},
 		PublicBaseURL: "http://localhost:8080",
 	}
 	// NewAuthService не обращается к репозиториям в конструкторе.
-	return NewAuthService(nil, nil, nil, nil, cfg)
+	return NewAuthService(nil, nil, nil, nil, nil, cfg)
 }
 
 // TestRegister_Validation покрывает все ветки валидации Register, срабатывающие

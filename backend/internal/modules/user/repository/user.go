@@ -83,6 +83,14 @@ func (r *UserRepository) UpdateVerificationStatus(ctx context.Context, id int, s
 	return err
 }
 
+// UpdatePassword меняет хеш пароля пользователя (например, при восстановлении
+// через email). Выставляет updated_at = NOW().
+func (r *UserRepository) UpdatePassword(ctx context.Context, id int, passwordHash string) error {
+	query := `UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2;`
+	_, err := r.pool.Exec(ctx, query, passwordHash, id)
+	return err
+}
+
 // UpdateAvatarURL сохраняет URL аватара пользователя в базе данных.
 func (r *UserRepository) UpdateAvatarURL(ctx context.Context, id int, url string) error {
 	query := `UPDATE users SET avatar_url = $1, updated_at = NOW() WHERE id = $2;`

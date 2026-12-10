@@ -33,6 +33,23 @@ export const resendSchema = z.object({
   email: z.email("Некорректный email"),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: z.email("Некорректный email"),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, "Минимум 8 символов")
+      .max(72, "Максимум 72 символа"),
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, {
+    message: "Пароли не совпадают",
+    path: ["confirm"],
+  });
+
 export const postSchema = z.object({
   title: z
     .string()
@@ -62,6 +79,8 @@ export const rejectSchema = z.object({
 export type LoginValues = z.infer<typeof loginSchema>;
 export type RegisterValues = z.infer<typeof registerSchema>;
 export type ResendValues = z.infer<typeof resendSchema>;
+export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 export type PostValues = z.infer<typeof postSchema>;
 export type CommentValues = z.infer<typeof commentSchema>;
 export type RejectValues = z.infer<typeof rejectSchema>;

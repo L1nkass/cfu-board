@@ -21,13 +21,14 @@ const (
 
 // Config — корневая структура конфигурации приложения.
 type Config struct {
-	Env          Environment
-	HTTP         HTTPConfig
-	DB           DBConfig
-	JWT          JWTConfig
-	Verification VerificationConfig
-	SMTP         SMTPConfig
-	Storage      StorageConfig
+	Env           Environment
+	HTTP          HTTPConfig
+	DB            DBConfig
+	JWT           JWTConfig
+	Verification  VerificationConfig
+	PasswordReset PasswordResetConfig
+	SMTP          SMTPConfig
+	Storage       StorageConfig
 	// MediaTmpDir — каталог для временных файлов медиа, которые ждут фоновой
 	// обработки. По умолчанию — системный temp (os.TempDir()).
 	MediaTmpDir string
@@ -73,6 +74,13 @@ type VerificationConfig struct {
 	TokenTTL       time.Duration // срок жизни токена подтверждения
 	ResendCooldown time.Duration // минимальный интервал между отправками писем
 	MaxPerHour     int           // максимум писем на пользователя в час
+}
+
+// PasswordResetConfig — настройки восстановления пароля по email.
+type PasswordResetConfig struct {
+	TokenTTL       time.Duration // срок жизни токена восстановления
+	ResendCooldown time.Duration // минимальный интервал между повторными запросами
+	MaxPerHour     int           // максимум писем восстановления на пользователя в час
 }
 
 // SMTPConfig — настройки почтового сервиса.
@@ -127,6 +135,11 @@ func Load() (*Config, error) {
 			TokenTTL:       getEnvDuration("VERIFY_TOKEN_TTL", 15*time.Minute),
 			ResendCooldown: getEnvDuration("VERIFY_RESEND_COOLDOWN", 60*time.Second),
 			MaxPerHour:     getEnvInt("VERIFY_MAX_PER_HOUR", 5),
+		},
+		PasswordReset: PasswordResetConfig{
+			TokenTTL:       getEnvDuration("PASSWORD_RESET_TOKEN_TTL", 15*time.Minute),
+			ResendCooldown: getEnvDuration("PASSWORD_RESET_RESEND_COOLDOWN", 60*time.Second),
+			MaxPerHour:     getEnvInt("PASSWORD_RESET_MAX_PER_HOUR", 5),
 		},
 		SMTP: SMTPConfig{
 			Host:     getEnv("SMTP_HOST", ""),
@@ -192,6 +205,15 @@ func (c *Config) Validate() error {
 	}
 	if c.Verification.MaxPerHour <= 0 {
 		return fmt.Errorf("VERIFY_MAX_PER_HOUR должен быть больше 0")
+	}
+	if c.PasswordReset.TokenTTL <= 0 {
+		return fmt.Errorf("PASSWORD_RESET_TOKEN_TTL должен быть положительным")
+	}
+	if c.PasswordReset.ResendCooldown <= 0 {
+		return fmt.Errorf("PASSWORD_RESET_RESEND_COOLDOWN должен быть положительным")
+	}
+	if c.PasswordReset.MaxPerHour <= 0 {
+		return fmt.Errorf("PASSWORD_RESET_MAX_PER_HOUR должен быть больше 0")
 	}
 	if c.DB.MaxConns <= 0 || c.DB.MinConns < 0 {
 		return fmt.Errorf("DB_MAX_CONNS должен быть > 0, DB_MIN_CONNS >= 0")
