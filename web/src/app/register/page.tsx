@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -35,10 +35,18 @@ import {
 import type { SuccessResponse } from "@/lib/types";
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { register, user, loading } = useAuth();
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
+
+  // Авторизованному пользователю страница регистрации не нужна — редирект на главную.
+  useEffect(() => {
+    if (!loading && user) {
+      toast.info("Вы уже вошли в аккаунт.");
+      router.push("/");
+    }
+  }, [user, loading, router]);
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),

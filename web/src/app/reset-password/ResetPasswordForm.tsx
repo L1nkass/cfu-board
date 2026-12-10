@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -25,14 +25,28 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
+import { clearTokens } from "@/lib/api";
 import { resetPasswordSchema, type ResetPasswordValues } from "@/lib/schemas";
 import type { SuccessResponse } from "@/lib/types";
 
 export function ResetPasswordForm({ initialToken }: { initialToken: string }) {
-  const { resetPassword } = useAuth();
+  const { resetPassword, user, loading } = useAuth();
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+
+  // Страница сброса пароля предназначена для неавторизованных пользователей.
+  // Если в браузере уже есть активная сессия (токены в localStorage),
+  // отправляем пользователя на главную — сбрасывать чужой/свой пароль по ссылке
+  // из письма, будучи залогиненным, не должно быть возможно.
+  useEffect(() => {
+    if (!loading && user) {
+      toast.info(
+        "Вы уже вошли в аккаунт. Сменить пароль можно в настройках профиля.",
+      );
+      router.push("/");
+    }
+  }, [user, loading, router]);
 
   const form = useForm<ResetPasswordValues>({
     resolver: zodResolver(resetPasswordSchema),
@@ -47,6 +61,9 @@ export function ResetPasswordForm({ initialToken }: { initialToken: string }) {
     }
     try {
       await resetPassword(initialToken, values.password);
+      // Удаляем старые токены, чтобы после сброса не осталась активная сессия
+      // другого (или старого) аккаунта — вход возможен только с новым паролем.
+      clearTokens();
       setSubmitted(true);
     } catch (err) {
       setServerError(

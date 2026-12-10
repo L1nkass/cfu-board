@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -28,9 +28,17 @@ import { useAuth } from "@/lib/auth";
 import { loginSchema, type LoginValues } from "@/lib/schemas";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user, loading } = useAuth();
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+
+  // Авторизованному пользователю страница входа не нужна — редирект на главную.
+  useEffect(() => {
+    if (!loading && user) {
+      toast.info("Вы уже вошли в аккаунт.");
+      router.push("/");
+    }
+  }, [user, loading, router]);
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
