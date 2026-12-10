@@ -18,6 +18,8 @@ jobs:
           script: |
             set -e
             cd /root/project/cfu-board
-            git pull origin main
+            git fetch origin main
+            git reset --hard origin/main
             docker compose up -d --build
             docker image prune -f
+
