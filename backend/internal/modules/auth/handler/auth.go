@@ -22,6 +22,11 @@ type ResendVerificationInput struct {
 	Email string `json:"email"`
 }
 
+// ChangeEmailInput — входные данные для смены email текущего пользователя.
+type ChangeEmailInput struct {
+	Email string `json:"email"`
+}
+
 // ForgotPasswordInput — входные данные для запроса восстановления пароля.
 type ForgotPasswordInput struct {
 	Email string `json:"email"`
@@ -302,6 +307,54 @@ func ResendVerificationHandler(authService *service.AuthService) http.HandlerFun
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(JSONSuccess{
 			Message: "Если аккаунт с таким email существует и не подтверждён, письмо отправлено",
+		})
+	}
+}
+
+// ChangeEmailHandler обрабатывает PATCH /users/me/email: меняет email текущего
+// пользователя. Новый адрес становится unverified — на него отправляется письмо
+// для подтверждения. Доступно только авторизованному пользователю.
+func ChangeEmailHandler(authService *service.AuthService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPatch {
+			middleware.RespondWithError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+			return
+		}
+
+		userID, ok := r.Context().Value(middleware.UserIDKey).(int)
+		if !ok {
+			middleware.RespondWithError(w, http.StatusUnauthorized, "Требуется авторизация")
+			return
+		}
+
+		r.Body = http.MaxBytesReader(w, r.Body, 1048576)
+
+		var input ChangeEmailInput
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			middleware.RespondWithError(w, http.StatusBadRequest, "Некорректный формат JSON")
+			return
+		}
+
+		if err := authService.ChangeEmail(r.Context(), userID, input.Email); err != nil {
+			switch {
+			case errors.Is(err, service.ErrInvalidInput),
+				errors.Is(err, service.ErrEmailTooLong),
+				errors.Is(err, service.ErrEmailInvalid):
+				middleware.RespondWithError(w, http.StatusBadRequest, err.Error())
+			case errors.Is(err, service.ErrEmailRegistered):
+				middleware.RespondWithError(w, http.StatusBadRequest, "Этот email уже используется или совпадает с текущим")
+			case errors.Is(err, service.ErrUserNotFound):
+				middleware.RespondWithError(w, http.StatusNotFound, "Пользователь не найден")
+			default:
+				middleware.RespondWithError(w, http.StatusInternalServerError, "Не удалось изменить email, попробуйте позже")
+			}
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(JSONSuccess{
+			Message: "Email изменён. Подтвердите новый адрес — письмо отправлено на указанную почту",
 		})
 	}
 }

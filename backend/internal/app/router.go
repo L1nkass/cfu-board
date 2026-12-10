@@ -102,6 +102,10 @@ func NewRouter(
 		userHandler.SetAvatarHandler(store),
 		auth,
 	))
+	mux.Handle("PATCH /users/me/email", chain(
+		authHandler.ChangeEmailHandler(authService),
+		auth,
+	))
 	mux.Handle("GET /users/{id}", chain(
 		userHandler.GetUserProfileHandler(),
 		optionalAuth,

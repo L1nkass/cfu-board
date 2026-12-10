@@ -206,6 +206,65 @@ func (s *AuthService) Register(ctx context.Context, username, email, password st
 	return nil
 }
 
+// ChangeEmail меняет email пользователя. Новый адрес становится unverified:
+// перед первым подтверждением старый токен верификации инвалидируется, а на
+// новый адрес отправляется письмо со ссылкой. Если email совпадает с текущим —
+// ошибка ErrEmailRegistered (чтобы не слать лишнее письмо).
+func (s *AuthService) ChangeEmail(ctx context.Context, userID int, newEmail string) error {
+	newEmail = strings.TrimSpace(strings.ToLower(newEmail))
+	if newEmail == "" {
+		return ErrInvalidInput
+	}
+	if len(newEmail) > 254 {
+		return ErrEmailTooLong
+	}
+	if !emailRegex.MatchString(newEmail) {
+		return ErrEmailInvalid
+	}
+
+	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	user, err := s.userRepo.GetByID(dbCtx, userID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrUserNotFound
+		}
+		slog.Error("не удалось загрузить пользователя при смене email", "user_id", userID, "error", err)
+		return ErrInternal
+	}
+	if strings.EqualFold(user.Email, newEmail) {
+		return ErrEmailRegistered
+	}
+
+	existingUser, err := s.userRepo.GetByUsernameOrEmail(dbCtx, user.Username, newEmail)
+	if err == nil && strings.EqualFold(existingUser.Email, newEmail) && existingUser.ID != userID {
+		return ErrEmailRegistered
+	}
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		slog.Error("ошибка проверки уникальности email при смене", "user_id", userID, "error", err)
+		return ErrInternal
+	}
+
+	if err := s.userRepo.UpdateEmail(dbCtx, userID, newEmail); err != nil {
+		slog.Error("не удалось обновить email пользователя", "user_id", userID, "error", err)
+		return ErrInternal
+	}
+
+	user.Email = newEmail
+	// Выпускаем токен подтверждения для нового адреса и отправляем письмо.
+	if err := s.issueVerification(dbCtx, user); err != nil {
+		slog.Error("не удалось выпустить токен верификации при смене email",
+			"user_id", userID,
+			"error", err,
+		)
+		// Не откатываем смену email — пользователь сможет запросить повторную отправку.
+	}
+
+	slog.Info("email пользователя изменён", "user_id", userID, "email", newEmail)
+	return nil
+}
+
 // issueVerification создаёт новый токен подтверждения, сохраняет в БД только
 // его SHA-256 хеш и синхронно отправляет письмо со ссылкой. Предназначен для
 // регистрации и повторной отправки.

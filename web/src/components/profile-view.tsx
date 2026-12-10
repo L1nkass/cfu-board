@@ -25,7 +25,13 @@ import {
 } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
-import { qk, uploadAvatar, fetchUserStats, fetchUserPosts } from "@/lib/queries";
+import {
+  qk,
+  uploadAvatar,
+  fetchUserStats,
+  fetchUserPosts,
+  changeEmail,
+} from "@/lib/queries";
 import type { SuccessResponse } from "@/lib/types";
 
 export interface ProfileHead {
@@ -53,23 +59,50 @@ export function ProfileView({
   const [uploading, setUploading] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendEmail, setResendEmail] = useState(profile.email ?? "");
+  const [changingEmail, setChangingEmail] = useState(false);
+  const [newEmail, setNewEmail] = useState(profile.email ?? "");
   const fileInput = useRef<HTMLInputElement>(null);
 
   const resend = async () => {
+    const email = resendEmail.trim();
+    if (!email) {
+      toast.error("Введите email");
+      return;
+    }
     setResending(true);
     try {
       await api<SuccessResponse>("/resend-verification", {
         method: "POST",
-        json: { email: resendEmail },
+        json: { email },
         noRefresh: true,
       });
-      toast.success("Письмо отправлено (если аккаунт не подтверждён)");
+      toast.success("Если аккаунт с таким email существует и не подтверждён, письмо отправлено");
       await reloadUser();
       setResendEmail(profile.email ?? "");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Не удалось отправить");
     } finally {
       setResending(false);
+    }
+  };
+
+  const handleChangeEmail = async () => {
+    const email = newEmail.trim();
+    if (!email) {
+      toast.error("Введите email");
+      return;
+    }
+    setChangingEmail(true);
+    try {
+      await changeEmail(email);
+      toast.success("Email изменён. Подтвердите новый адрес — письмо отправлено");
+      await reloadUser();
+      setResendEmail(email);
+      setNewEmail(email);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Не удалось изменить email");
+    } finally {
+      setChangingEmail(false);
     }
   };
 
@@ -186,6 +219,28 @@ export function ProfileView({
                   className="w-full bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b] disabled:opacity-60 disabled:pointer-events-none"
                 >
                   {resending ? "Отправка…" : "Отправить письмо ещё раз"}
+                </Button>
+              </div>
+            )}
+
+            {isOwn && (
+              <div className="mt-4 pt-4 border-t border-[#323b4f] flex flex-col gap-2">
+                <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                  Сменить email
+                </span>
+                <Input
+                  type="email"
+                  placeholder="Новый email"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  className="w-full text-sm"
+                />
+                <Button
+                  onClick={handleChangeEmail}
+                  disabled={changingEmail}
+                  className="w-full bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b] disabled:opacity-60 disabled:pointer-events-none"
+                >
+                  {changingEmail ? "Смена…" : "Сменить email"}
                 </Button>
               </div>
             )}

@@ -97,3 +97,11 @@ func (r *UserRepository) UpdateAvatarURL(ctx context.Context, id int, url string
 	_, err := r.pool.Exec(ctx, query, url, id)
 	return err
 }
+
+// UpdateEmail меняет email пользователя. Сбрасывает is_verified = false, так как
+// новый адрес нужно подтвердить заново. Выставляет updated_at = NOW().
+func (r *UserRepository) UpdateEmail(ctx context.Context, id int, email string) error {
+	query := `UPDATE users SET email = $1, is_verified = FALSE, updated_at = NOW() WHERE id = $2;`
+	_, err := r.pool.Exec(ctx, query, email, id)
+	return err
+}

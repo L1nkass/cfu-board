@@ -63,6 +63,14 @@ export function fetchPendingCount(): Promise<{ count: number }> {
   return api<{ count: number }>("/admin/posts/pending/count");
 }
 
+export function changeEmail(email: string): Promise<SuccessResponse> {
+  return api<SuccessResponse>("/users/me/email", {
+    method: "PATCH",
+    json: { email },
+    noRefresh: true,
+  });
+}
+
 export function likePost(id: number, on: boolean): Promise<PostLikeResponse> {
   return api<PostLikeResponse>(`/posts/${id}/likes`, {
     method: on ? "POST" : "DELETE",
