@@ -95,6 +95,13 @@ export default function RegisterPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
+            <div className="flex items-start gap-2 rounded-lg bg-[#1d222d] border border-[#ffe066]/50 p-3 text-sm text-foreground/90">
+              <span className="text-[#ffe066] shrink-0">!</span>
+              <p className="leading-relaxed">
+                Письмо может попасть в папку «Спам» или «Реклама». Если не нашли
+                во входящих, проверьте эти папки.
+              </p>
+            </div>
             <Form {...resendForm}>
               <form
                 onSubmit={resendForm.handleSubmit(onResend)}
