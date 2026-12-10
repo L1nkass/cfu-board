@@ -37,7 +37,7 @@ services:
       MINIO_REGION: ${MINIO_REGION:-us-east-1}
       MINIO_USE_SSL: ${MINIO_USE_SSL:-false}
       # Публичный URL MinIO (через nginx, чтобы браузер мог качать медиа)
-      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-https://localhost/media}
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-https://188.130.231.124/media}
       # Каталог временных медиафайлов перед фоновой обработкой
       # Смонтирован в volume, чтобы не теряться при рестарте
       MEDIA_TMP_DIR: /var/lib/cfu-board/media
