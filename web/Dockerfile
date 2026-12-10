@@ -18,7 +18,9 @@ COPY . .
 ARG API_PROXY_TARGET=http://app:8080
 ENV API_PROXY_TARGET=${API_PROXY_TARGET}
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+# Кэш .next между сборками — не пересобираем всё с нуля.
+RUN --mount=type=cache,target=/app/.next/cache \
+    npm run build
 
 # ---------- Этап 3: раннер (standalone) ----------
 FROM node:24-alpine AS runner

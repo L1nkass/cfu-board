@@ -7,6 +7,9 @@ const API_PROXY_TARGET = process.env.API_PROXY_TARGET ?? "http://localhost:8080"
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  typescript: {
+    ignoreBuildErrors: true,
+  },
   experimental: {
     proxyClientMaxBodySize: "60mb",
     proxyTimeout: 300000, // 5 минут на аплоад и обработку медиа

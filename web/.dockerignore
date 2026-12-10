@@ -1,6 +1,10 @@
-node_modules
-.next
-build.log
-npm_install.log
-.srvpid
 .git
+.next
+node_modules
+npm-debug.log
+README.md
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
