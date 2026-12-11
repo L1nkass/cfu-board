@@ -85,7 +85,7 @@ export function SiteHeader() {
     <Link
       href={href}
       className={cn(
-        "rounded-md px-3 py-2 text-sm font-medium text-foreground/70 transition-colors hover:text-[#ffe066]",
+        "rounded-md px-3 py-2 text-sm font-medium text-foreground/70 transition-colors hover:text-white",
         pathname === href && "bg-secondary text-foreground",
       )}
     >
@@ -106,14 +106,14 @@ export function SiteHeader() {
           <Link
             href="/admin"
             className={cn(
-              "relative rounded-md px-3 py-2 text-sm font-medium text-foreground/70 transition-colors hover:text-[#ffe066]",
+              "relative rounded-md px-3 py-2 text-sm font-medium text-foreground/70 transition-colors hover:text-white",
               pathname === "/admin" && "bg-secondary text-foreground",
             )}
           >
             Модерация
             {pendingCount && pendingCount.count > 0 && (
               <span
-                className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#ffe066] text-[#141722] text-[10px] font-bold"
+                className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#141722] text-[10px] font-bold"
                 aria-label={`Постов на модерации: ${pendingCount.count}`}
               >
                 {pendingCount.count}

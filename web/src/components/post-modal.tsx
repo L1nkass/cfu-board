@@ -100,7 +100,7 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
       }}
     >
         <DialogContent className="p-8 bg-background text-center">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-[#ffe066]" />
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-white" />
           <p className="text-muted-foreground">Загрузка публикации…</p>
         </DialogContent>
       </Dialog>
@@ -122,7 +122,7 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
           </p>
           <Button
             onClick={onClose}
-            className="bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b]"
+            className="bg-white text-[#141722] hover:bg-[#f1f1f1]"
           >
             Закрыть
           </Button>
@@ -200,7 +200,7 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
             <div className="relative">
           {post.media_status === "processing" ? (
             <div className="flex w-full flex-col items-center justify-center gap-2 bg-[#1d222d] rounded-[14px] border-4 border-[#272e3e] min-h-[200px]">
-              <Loader2 className="h-6 w-6 animate-spin text-[#ffe066]" />
+              <Loader2 className="h-6 w-6 animate-spin text-white" />
               <span className="text-sm text-muted-foreground">
                 Медиа загружается…
               </span>
@@ -276,7 +276,7 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
               <div className="flex flex-col">
                 <Link
                   href={`/user/${post.author_id}`}
-                  className="font-medium transition-colors hover:text-[#ffe066] hover:underline"
+                  className="font-medium transition-colors hover:text-white hover:underline"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {post.author_name}
@@ -295,8 +295,8 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
                   setDrawerOpen((prev) => !prev);
                 }}
                 className={[
-                  "flex items-center gap-1.5 rounded-full px-2 py-1 text-base transition-colors hover:text-[#ffe066] bg-transparent border-none",
-                  drawerOpen ? "text-[#ffe066]" : "text-muted-foreground",
+                  "flex items-center gap-1.5 rounded-full px-2 py-1 text-base transition-colors hover:text-white bg-transparent border-none",
+                  drawerOpen ? "text-white" : "text-muted-foreground",
                 ].join(" ")}
                 aria-label={`Комментарии (${post.comments_count})`}
               >

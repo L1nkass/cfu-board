@@ -103,7 +103,7 @@ export default function ForgotPasswordPage() {
 
               <p className="text-center text-sm text-muted-foreground">
                 Уже вспомнили пароль?{" "}
-                <Link href="/login" className="text-[#ffe066] hover:underline">
+                <Link href="/login" className="text-white hover:underline">
                   Войти
                 </Link>
               </p>

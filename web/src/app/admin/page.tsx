@@ -162,7 +162,7 @@ export default function AdminPage() {
   return (
     <main className="container relative z-10 mx-auto mt-10 mb-16 max-w-4xl px-5">
       <div className="mb-6 flex items-center gap-3">
-        <ShieldAlert className="h-6 w-6 text-[#ffe066]" />
+        <ShieldAlert className="h-6 w-6 text-white" />
         <h1 className="text-2xl font-bold">Очередь модерации</h1>
         <span className="text-muted-foreground">
           ({pending?.length ?? 0} ожидает)
@@ -190,7 +190,7 @@ export default function AdminPage() {
               <div className="h-40 w-full shrink-0 overflow-hidden rounded-xl bg-[#1d222d] sm:h-28 sm:w-44">
                 {post.media_status === "processing" ? (
                   <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#ffe066]" />
+                    <Loader2 className="h-4 w-4 animate-spin text-white" />
                     медиа обрабатывается…
                   </div>
                 ) : post.image_url ? (

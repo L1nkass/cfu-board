@@ -22,7 +22,7 @@ export function CommentsLink({ postId, count, className }: CommentsLinkProps) {
       onClick={(e) => e.stopPropagation()}
       aria-label={`Перейти к комментариям (${count})`}
       className={cn(
-        "flex items-center gap-1 rounded-full px-1 text-sm text-muted-foreground transition-colors hover:text-[#ffe066]",
+        "flex items-center gap-1 rounded-full px-1 text-sm text-muted-foreground transition-colors hover:text-white",
         className,
       )}
     >

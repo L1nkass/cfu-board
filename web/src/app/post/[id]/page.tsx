@@ -96,7 +96,7 @@ export default function PostPage() {
           <PostFrame />
           {post.media_status === "processing" ? (
             <div className="flex h-40 w-full flex-col items-center justify-center gap-2 bg-[#1d222d]">
-              <Loader2 className="h-6 w-6 animate-spin text-[#ffe066]" />
+              <Loader2 className="h-6 w-6 animate-spin text-white" />
               <span className="text-sm text-muted-foreground">
                 Медиа загружается…
               </span>
@@ -165,7 +165,7 @@ export default function PostPage() {
               <div className="flex flex-col">
                 <Link
                   href={`/user/${post.author_id}`}
-                  className="font-medium transition-colors hover:text-[#ffe066] hover:underline"
+                  className="font-medium transition-colors hover:text-white hover:underline"
                 >
                   {post.author_name}
                 </Link>
@@ -178,7 +178,7 @@ export default function PostPage() {
               <ViewsCount count={views ?? post.views_count} className="text-base" />
               <a
                 href="#comments"
-                className="flex items-center gap-1.5 rounded-full px-2 py-1 text-base text-muted-foreground transition-colors hover:text-[#ffe066]"
+                className="flex items-center gap-1.5 rounded-full px-2 py-1 text-base text-muted-foreground transition-colors hover:text-white"
                 aria-label={`Перейти к комментариям (${post.comments_count})`}
               >
                 <MessageSquare className="h-4 w-4" />

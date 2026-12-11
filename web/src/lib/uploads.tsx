@@ -214,7 +214,7 @@ function UploadsIndicator() {
             <div className="flex items-start gap-2">
               <span className="mt-0.5 shrink-0">
                 {item.status === "uploading" && (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#ffe066]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-white" />
                 )}
                 {item.status === "done" && (
                   <CheckCircle2 className="h-4 w-4 text-emerald-400" />
@@ -237,7 +237,7 @@ function UploadsIndicator() {
                 {item.status === "uploading" && (
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#323b4f]">
                     <div
-                      className="h-full bg-[#ffe066] transition-[width] duration-200"
+                      className="h-full bg-white transition-[width] duration-200"
                       style={{ width: `${pct}%` }}
                     />
                   </div>

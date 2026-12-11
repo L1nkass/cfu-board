@@ -82,7 +82,7 @@ function CommentItem({
         <div className="flex flex-wrap items-center gap-x-2">
           <Link
             href={`/user/${comment.author_id}`}
-            className="text-sm font-semibold transition-colors hover:text-[#ffe066] hover:underline"
+            className="text-sm font-semibold transition-colors hover:text-white hover:underline"
           >
             {comment.author_name}
           </Link>

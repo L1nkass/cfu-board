@@ -95,8 +95,8 @@ export default function RegisterPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <div className="flex items-start gap-2 rounded-lg bg-[#1d222d] border border-[#ffe066]/50 p-3 text-sm text-foreground/90">
-              <span className="text-[#ffe066] shrink-0">!</span>
+            <div className="flex items-start gap-2 rounded-lg bg-[#1d222d] border border-white/50 p-3 text-sm text-foreground/90">
+              <span className="text-white shrink-0">!</span>
               <p className="leading-relaxed">
                 Письмо может попасть в папку «Спам» или «Реклама». Если не нашли
                 во входящих, проверьте эти папки.
@@ -226,7 +226,7 @@ export default function RegisterPage() {
 
               <p className="text-center text-sm text-muted-foreground">
                 Уже есть аккаунт?{" "}
-                <Link href="/login" className="text-[#ffe066] hover:underline">
+                <Link href="/login" className="text-white hover:underline">
                   Войти
                 </Link>
               </p>

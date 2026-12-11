@@ -216,7 +216,7 @@ export function ProfileView({
                 <Button
                   onClick={resend}
                   disabled={resending}
-                  className="w-full bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b] disabled:opacity-60 disabled:pointer-events-none"
+                  className="w-full bg-white text-[#141722] hover:bg-[#f1f1f1] disabled:opacity-60 disabled:pointer-events-none"
                 >
                   {resending ? "Отправка…" : "Отправить письмо ещё раз"}
                 </Button>
@@ -238,7 +238,7 @@ export function ProfileView({
                 <Button
                   onClick={handleChangeEmail}
                   disabled={changingEmail}
-                  className="w-full bg-[#ffe066] text-[#141722] hover:bg-[#ffd43b] disabled:opacity-60 disabled:pointer-events-none"
+                  className="w-full bg-white text-[#141722] hover:bg-[#f1f1f1] disabled:opacity-60 disabled:pointer-events-none"
                 >
                   {changingEmail ? "Смена…" : "Сменить email"}
                 </Button>

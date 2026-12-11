@@ -116,13 +116,13 @@ export default function LoginPage() {
 
               <p className="text-center text-sm text-muted-foreground">
                 Нет аккаунта?{" "}
-                <Link href="/register" className="text-[#ffe066] hover:underline">
+                <Link href="/register" className="text-white hover:underline">
                   Зарегистрироваться
                 </Link>
               </p>
               <p className="text-center text-sm text-muted-foreground">
                 Забыли пароль?{" "}
-                <Link href="/forgot-password" className="text-[#ffe066] hover:underline">
+                <Link href="/forgot-password" className="text-white hover:underline">
                   Восстановить по email
                 </Link>
               </p>

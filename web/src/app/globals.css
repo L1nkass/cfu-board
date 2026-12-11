@@ -6,7 +6,7 @@
 /* ============================================================
    CFU-Board — палитра из исходного макета (style.css):
    фон #141722, клетка #1d222d, панели #222633, кромки #272e3e,
-   пунктир #323b4f, акцент луны #ffe066.
+   пунктир #323b4f, акцент луны #ffffff.
    ============================================================ */
 
 :root {
@@ -17,19 +17,19 @@
   --card-foreground: #141722;
   --popover: #ffffff;
   --popover-foreground: #141722;
-  --primary: #ffd43b;
+  --primary: #ffffff;
   --primary-foreground: #141722;
   --secondary: #e2e7f3;
   --secondary-foreground: #141722;
   --muted: #e4e9f4;
   --muted-foreground: #5b6478;
-  --accent: #ffe9a3;
+  --accent: #ffffff;
   --accent-foreground: #141722;
   --destructive: #d93843;
   --destructive-foreground: #ffffff;
   --border: #d3dae9;
   --input: #c3cce0;
-  --ring: #b8a100;
+  --ring: #ffffff;
   --grid-line: #dfe4f1;
 
   /* Константы макета CFU-Board */
@@ -70,19 +70,19 @@
   --card-foreground: #e7eaf4;
   --popover: #222633;
   --popover-foreground: #e7eaf4;
-  --primary: #ffe066;
+  --primary: #ffffff;
   --primary-foreground: #141722;
   --secondary: #272e3e;
   --secondary-foreground: #e7eaf4;
   --muted: #1d222d;
   --muted-foreground: #9aa3b8;
   --accent: #2f374a;
-  --accent-foreground: #ffe066;
+  --accent-foreground: #ffffff;
   --destructive: #e5484d;
   --destructive-foreground: #ffffff;
   --border: #272e3e;
   --input: #323b4f;
-  --ring: #ffe066;
+  --ring: #ffffff;
   --grid-line: #1d222d;
 
   /* Константы макета CFU-Board (тёмная тема) */
