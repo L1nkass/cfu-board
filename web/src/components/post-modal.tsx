@@ -6,7 +6,14 @@ import { AlertCircle, Loader2, MessageSquare, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 
-import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -42,6 +49,7 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
   const queryClient = useQueryClient();
   const [views, setViews] = useState<number | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const didAutoOpenRef = useRef(false);
 
   useEffect(() => {
@@ -127,6 +135,7 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
   const showStatus = post.status !== "approved" && (isAuthor || user?.is_admin);
 
   return (
+    <>
     <Dialog
       open={open}
       onOpenChange={(isOpen) => {
@@ -306,7 +315,7 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
                   variant="secondary"
                   size="sm"
                   disabled={remove.isPending}
-                  onClick={() => remove.mutate()}
+                  onClick={() => setDeleteConfirmOpen(true)}
                   className="border border-destructive/40 text-destructive hover:bg-destructive/10"
                 >
                   {remove.isPending ? (
@@ -325,5 +334,43 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
 
       </DialogContent>
     </Dialog>
+
+    {/* Подтверждение удаления публикации */}
+    {deleteConfirmOpen && (
+      <Dialog
+        open={deleteConfirmOpen}
+        onOpenChange={setDeleteConfirmOpen}
+      >
+        <DialogContent className="bg-card border border-post-stroke rounded-[20px] p-6">
+          <DialogTitle>Вы действительно хотите удалить пост</DialogTitle>
+          <DialogDescription>
+            Его восстановление будет невозможным
+          </DialogDescription>
+          <DialogFooter>
+            <Button
+              onClick={() => setDeleteConfirmOpen(false)}
+              variant="outline"
+            >
+              Отмена
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={remove.isPending}
+              onClick={() => {
+                setDeleteConfirmOpen(false);
+                remove.mutate();
+              }}
+            >
+              {remove.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                "Удалить"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )}
+    </>
   );
 }
