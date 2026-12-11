@@ -52,6 +52,14 @@ export interface UserStats {
   views_count: number;
 }
 
+/** Пользователь, который сейчас на сайте (активен в последнее время). */
+export interface OnlineUser {
+  id: number;
+  username: string;
+  avatar_url?: string;
+  is_verified: boolean;
+}
+
 export interface OwnProfile {
   id: number;
   username: string;

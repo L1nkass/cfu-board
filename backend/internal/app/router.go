@@ -123,6 +123,10 @@ func NewRouter(
 		userHandler.GetUserStatsHandler(),
 		optionalAuth,
 	))
+	// Кто сейчас на сайте — активность за последние onlineWindow.
+	mux.Handle("GET /users/online", chain(
+		userHandler.GetOnlineUsersHandler(),
+	))
 
 	// --- Posts: лента, создание, просмотр, удаление ---
 	// Лента публичная, с опциональной персонализацией liked_by_me.
@@ -252,6 +256,7 @@ func NewRouter(
 		middleware.CORS(allowedOrigins),
 		middleware.Timeout(uploadTimeout),
 		auth,
+		middleware.OnlineTrackingMiddleware(jwtSecret, pool),
 	)
 	// Догрузка медиа к уже созданному посту: тоже долгий запрос, поэтому идёт
 	// мимо глобального RequestTimeout со своим UploadTimeout.
@@ -264,6 +269,7 @@ func NewRouter(
 		middleware.CORS(allowedOrigins),
 		middleware.Timeout(uploadTimeout),
 		auth,
+		middleware.OnlineTrackingMiddleware(jwtSecret, pool),
 	)
 	//mux.Handle("POST /posts/create", uploadHandler) — регистрируется ниже
 	// на ОТДЕЛЬНОМ mux без глобального Timeout (см. конец функции).
@@ -276,6 +282,7 @@ func NewRouter(
 		middleware.SecurityHeaders,
 		middleware.CORS(allowedOrigins),
 		middleware.Timeout(requestTimeout),
+		middleware.OnlineTrackingMiddleware(jwtSecret, pool),
 	)
 
 	// Корневой mux: аплоад — своим хендлером, всё остальное — глобальной цепочкой.

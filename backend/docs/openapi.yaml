@@ -108,6 +108,26 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /users/online:
+    get:
+      tags: [users]
+      summary: Кто сейчас на сайте
+      description: |
+        Список пользователей, бывших активны на сайте в течение последних 5 минут
+        (поле `last_seen` обновляется при каждом авторизованном запросе, не чаще
+        раза в минуту). Доступен без авторизации.
+      responses:
+        '200':
+          description: Список онлайн-пользователей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OnlineUser'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /users/{id}/posts:
     get:
       tags: [users]
@@ -1780,6 +1800,24 @@ components:
           description: Количество публикаций пользователя
           example: 12
       required: [id, username, is_verified, is_admin, created_at, posts_count]
+
+    OnlineUser:
+      type: object
+      description: Пользователь, который сейчас на сайте (активен в последнее время)
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: ivan_petrov
+        avatar_url:
+          type: string
+          description: URL аватара (может быть пустым)
+        is_verified:
+          type: boolean
+          description: Подтверждён ли email пользователя
+      required: [id, username, is_verified]
 
     OwnProfile:
       type: object

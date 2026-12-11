@@ -10,6 +10,7 @@ import type {
   SuccessResponse,
   OwnProfile,
   UserStats,
+  OnlineUser,
 } from "./types";
 
 // Ключи кэшей TanStack Query.
@@ -23,6 +24,7 @@ export const qk = {
   userStats: (id: number) => ["userStats", id] as const,
   pending: ["pending"] as const,
   pendingCount: ["pendingCount"] as const,
+  online: ["online"] as const,
 };
 
 export const PAGE_SIZE = 12;
@@ -61,6 +63,10 @@ export function fetchPending(): Promise<Post[]> {
 
 export function fetchPendingCount(): Promise<{ count: number }> {
   return api<{ count: number }>("/admin/posts/pending/count");
+}
+
+export function fetchOnlineUsers(): Promise<OnlineUser[]> {
+  return api<OnlineUser[]>("/users/online");
 }
 
 export function changeEmail(email: string): Promise<SuccessResponse> {

@@ -3,6 +3,7 @@ package repository
 import (
 	"cfu-board/internal/models"
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -104,4 +105,38 @@ func (r *UserRepository) UpdateEmail(ctx context.Context, id int, email string) 
 	query := `UPDATE users SET email = $1, is_verified = FALSE, updated_at = NOW() WHERE id = $2;`
 	_, err := r.pool.Exec(ctx, query, email, id)
 	return err
+}
+
+// GetOnlineUsers возвращает пользователей, бывших активны не ранее since,
+// отсортированных по убыванию last_seen (сначала последние активные). Возвращает
+// только публичные поля — без email и хеша пароля.
+func (r *UserRepository) GetOnlineUsers(ctx context.Context, since time.Time, limit int) ([]*models.User, error) {
+	query := `
+		SELECT id, username, avatar_url, is_verified, is_admin, created_at, updated_at
+		FROM users
+		WHERE last_seen IS NOT NULL AND last_seen >= $1
+		ORDER BY last_seen DESC, id DESC
+		LIMIT $2`
+
+	rows, err := r.pool.Query(ctx, query, since, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var users []*models.User
+	for rows.Next() {
+		var u models.User
+		if err := rows.Scan(
+			&u.ID, &u.Username, &u.AvatarURL, &u.IsVerified, &u.IsAdmin,
+			&u.CreatedAt, &u.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		users = append(users, &u)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return users, nil
 }
