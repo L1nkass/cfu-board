@@ -93,7 +93,7 @@ function CommentItem({
         <p className="text-sm whitespace-pre-wrap break-words">
           {comment.content}
         </p>
-        <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
+        <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
           <Button
             type="button"
             variant="ghost"
@@ -133,7 +133,7 @@ function CommentItem({
               onClick={() => del.mutate()}
               disabled={del.isPending}
             >
-              <Trash2 className="h-3.5 w-3.5" /> Удалить
+              <Trash2 className="h-3 w-3" /> Удалить
             </Button>
           )}
         </div>
