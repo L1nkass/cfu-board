@@ -165,6 +165,7 @@
   }
   html {
     overflow-x: clip;
+    overflow-y: hidden;
   }
 
   body {
