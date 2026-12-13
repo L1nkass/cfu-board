@@ -297,6 +297,7 @@
   box-sizing: border-box;
   text-align: center;
   overflow-y: hidden;
+  overflow-x: hidden;
 }
 
 .account-profile-avatar {

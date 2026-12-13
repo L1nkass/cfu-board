@@ -170,7 +170,7 @@ export function ProfileView({
   return (
     <main className={`account-profile-layout relative z-10 ${!isOwn ? "account-profile-layout--mirrored" : ""}`}>
       <aside className="account-profile-panel text-center" aria-label="Панель профиля">
-        <div className="flex items-center gap-4 mb-6 mx-auto max-w-fit">
+        <div className="flex items-center gap-4 mb-6 mx-auto max-w-full">
           <div className="relative shrink-0">
             <Avatar className="account-profile-avatar h-[120px] w-[120px] border-4 border-[#323b4f]">
               <AvatarImage src={profile.avatar_url || undefined} alt={profile.username} />
@@ -184,9 +184,9 @@ export function ProfileView({
               </div>
             )}
           </div>
-          <div className="flex flex-col justify-center h-full">
+          <div className="flex flex-col justify-center h-full min-w-0">
             <div className="inline-flex items-center gap-2">
-              <h2 className="text-[clamp(2rem,2.3vw,2.8rem)] leading-tight font-bold shrink-0">
+              <h2 className="text-[clamp(1.5rem,4vw,2.5rem)] leading-tight font-bold overflow-hidden whitespace-nowrap">
                 {profile.username}
               </h2>
               {profile.is_admin ? (
