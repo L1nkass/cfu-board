@@ -71,9 +71,9 @@ function CommentItem({
         aria-label={`Профиль ${comment.author_name}`}
         className="block h-9 w-9 shrink-0 rounded-full transition-transform hover:scale-105"
       >
-        <Avatar className="avatar-inset h-9 w-9 border-2 border-[#272e3e]">
+        <Avatar className="h-9 w-9 border-2 border-[#272e3e]">
           <AvatarImage src={comment.author_avatar || undefined} />
-          <AvatarFallback className="bg-[#272e3e] text-sm">
+          <AvatarFallback className="avatar-inset bg-[#272e3e] text-sm">
             {comment.author_name.slice(0, 1).toUpperCase()}
           </AvatarFallback>
         </Avatar>

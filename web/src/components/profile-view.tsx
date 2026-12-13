@@ -175,7 +175,7 @@ export function ProfileView({
                   </button>
                 </div>
               ) : (
-                <AvatarFallback className="bg-[#272e3e] text-4xl">
+                <AvatarFallback className="avatar-inset bg-[#272e3e] text-4xl">
                   {profile.username.slice(0, 1).toUpperCase()}
                 </AvatarFallback>
               )}
