@@ -24,6 +24,7 @@ export const qk = {
   userStats: (id: number) => ["userStats", id] as const,
   pending: ["pending"] as const,
   pendingCount: ["pendingCount"] as const,
+  rejectedCount: ["rejectedCount"] as const,
   online: ["online"] as const,
 };
 
@@ -63,6 +64,11 @@ export function fetchPending(): Promise<Post[]> {
 
 export function fetchPendingCount(): Promise<{ count: number }> {
   return api<{ count: number }>("/admin/posts/pending/count");
+}
+
+// Количество отклонённых публикаций текущего пользователя (badge в шапке).
+export function fetchRejectedPostsCount(): Promise<{ count: number }> {
+  return api<{ count: number }>("/users/me/posts/count?status=rejected");
 }
 
 export function fetchOnlineUsers(): Promise<OnlineUser[]> {

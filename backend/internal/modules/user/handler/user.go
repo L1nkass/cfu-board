@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"cfu-board/internal/models"
 	postrepo "cfu-board/internal/modules/post/repository"
 	"cfu-board/internal/modules/user/repository"
 	"cfu-board/internal/platform/database"
@@ -102,6 +103,46 @@ func GetMyProfileHandler() http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(profile)
+	}
+}
+
+// GetMyRejectedCountHandler обрабатывает GET /users/me/posts/count?status=rejected —
+// количество отклонённых публикаций текущего пользователя для бейджа в шапке.
+func GetMyRejectedCountHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			middleware.RespondWithError(w, http.StatusMethodNotAllowed, "Метод не поддерживается")
+			return
+		}
+
+		userID, ok := r.Context().Value(middleware.UserIDKey).(int)
+		if !ok {
+			middleware.RespondWithError(w, http.StatusUnauthorized, "Требуется авторизация")
+			return
+		}
+
+		status := strings.TrimSpace(r.URL.Query().Get("status"))
+		if status == "" {
+			status = models.PostStatusRejected
+		}
+		if status != models.PostStatusRejected {
+			middleware.RespondWithError(w, http.StatusBadRequest, "Поддерживается только подсчёт отклонённых публикаций (status=rejected)")
+			return
+		}
+
+		ctx, cancel := context.WithTimeout(r.Context(), profileOpTimeout)
+		defer cancel()
+
+		count, err := postrepo.NewRepository(database.GlobalPool).CountRejectedPostsByAuthor(ctx, userID)
+		if err != nil {
+			slog.Error("не удалось подсчитать отклонённые публикации пользователя", "user_id", userID, "error", err)
+			middleware.RespondWithError(w, http.StatusInternalServerError, "Ошибка сервера при подсчёте публикаций")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]any{"count": count})
 	}
 }
 

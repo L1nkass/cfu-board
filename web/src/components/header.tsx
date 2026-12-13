@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { fetchPendingCount, qk } from "@/lib/queries";
+import { fetchPendingCount, fetchRejectedPostsCount, qk } from "@/lib/queries";
 
 type Theme = "dark" | "light";
 
@@ -81,6 +81,16 @@ export function SiteHeader() {
     enabled: !!user?.is_admin,
   });
 
+  const { data: rejectedCount } = useQuery({
+    queryKey: qk.rejectedCount,
+    queryFn: fetchRejectedPostsCount,
+    enabled: !!user,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
+
+  const rejected = rejectedCount?.count ?? 0;
+
   const navLink = (href: string, label: string) => (
     <Link
       href={href}
@@ -127,7 +137,7 @@ export function SiteHeader() {
           (user ? (
             <Link
               href="/profile"
-              className="ml-1 cursor-pointer rounded-full border-4 border-[#272e3e] bg-secondary outline-none transition-transform hover:scale-105"
+              className="ml-1 cursor-pointer relative rounded-full border-4 border-[#272e3e] bg-secondary outline-none transition-transform hover:scale-105"
               aria-label="Профиль"
             >
               <Avatar className="h-[52px] w-[52px]">
@@ -139,6 +149,18 @@ export function SiteHeader() {
                   {user.username.slice(0, 1).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
+              {rejected > 0 && (
+                <span
+                  className={cn(
+                    "absolute -top-1 -right-1 flex items-center justify-center rounded-full bg-destructive text-white border-2 border-[#272e3e]",
+                    rejected > 1 ? "h-6 w-6 text-[10px]" : "h-5 w-5",
+                  )}
+                  aria-label={`Отклонённых публикаций: ${rejected}`}
+                  title={`Отклонённых публикаций: ${rejected}`}
+                >
+                  {rejected > 1 ? String(rejected) : ""}
+                </span>
+              )}
             </Link>
           ) : (
             <div className="ml-1 flex items-center gap-2">

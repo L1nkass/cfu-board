@@ -55,6 +55,7 @@ export default function PostPage() {
     onSuccess: () => {
       toast.success("Публикация удалена");
       void queryClient.invalidateQueries({ queryKey: qk.feed });
+      void queryClient.invalidateQueries({ queryKey: qk.rejectedCount });
       router.push("/");
     },
     onError: (e) => toast.error(e.message),

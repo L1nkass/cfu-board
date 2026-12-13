@@ -102,6 +102,10 @@ func NewRouter(
 		userHandler.SetAvatarHandler(store),
 		auth,
 	))
+	mux.Handle("GET /users/me/posts/count", chain(
+		userHandler.GetMyRejectedCountHandler(),
+		auth,
+	))
 	mux.Handle("PATCH /users/me/email", chain(
 		authHandler.ChangeEmailHandler(authService),
 		auth,

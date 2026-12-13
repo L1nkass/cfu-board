@@ -312,6 +312,16 @@ func (r *Repository) CountPendingPosts(ctx context.Context) (int, error) {
 	return count, err
 }
 
+// CountRejectedPostsByAuthor возвращает количество отклонённых публикаций
+// автора (статус 'rejected'). Используется для бейджа уведомления в шапке.
+func (r *Repository) CountRejectedPostsByAuthor(ctx context.Context, authorID int) (int, error) {
+	var count int
+	err := r.pool.QueryRow(ctx,
+		`SELECT COUNT(*) FROM posts WHERE author_id = $1 AND status = $2`,
+		authorID, models.PostStatusRejected).Scan(&count)
+	return count, err
+}
+
 // SetPostModeration обновляет статус модерации поста: одобряет ('approved') или
 // отклоняет ('rejected'). Фиксирует, кто (moderatorID) и когда принял решение, а
 // для отказа — причину (reason). При одобрении причина всегда очищается.

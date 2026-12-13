@@ -84,6 +84,7 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: qk.feed });
       void queryClient.invalidateQueries({ queryKey: qk.post(postId) });
+      void queryClient.invalidateQueries({ queryKey: qk.rejectedCount });
       if (post) {
         void queryClient.invalidateQueries({ queryKey: qk.userPosts(post.author_id) });
       }
