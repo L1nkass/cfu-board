@@ -152,21 +152,6 @@ export function ProfileView({
     enabled: !!profile.id,
   });
 
-  const avatarButton = (
-    <button
-      onClick={() => fileInput.current?.click()}
-      disabled={!isOwn || uploading}
-      aria-label="Сменить аватар"
-      className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-2 ring-background transition-opacity disabled:opacity-50 disabled:pointer-events-none hover:opacity-90"
-    >
-      {uploading ? (
-        <Loader2 className="h-3 w-3 animate-spin" />
-      ) : (
-        <Upload className="h-3 w-3" />
-      )}
-    </button>
-  );
-
   return (
     <main className={`account-profile-layout relative z-10 ${!isOwn ? "account-profile-layout--mirrored" : ""}`}>
       <aside className="account-profile-panel text-center" aria-label="Панель профиля">
@@ -180,12 +165,12 @@ export function ProfileView({
                     onClick={() => fileInput.current?.click()}
                     disabled={uploading}
                     aria-label="Добавить аватар"
-                    className="flex h-12 w-12 items-center justify-center rounded-full bg-[#272e3e] text-white shadow-lg ring-2 ring-background hover:bg-[#323b4f] transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                   >
                     {uploading ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <Upload className="h-5 w-5" />
+                      <Upload className="h-4 w-4" />
                     )}
                   </button>
                 </div>
