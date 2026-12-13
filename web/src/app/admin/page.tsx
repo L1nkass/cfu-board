@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, ShieldAlert, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -186,62 +187,71 @@ export default function AdminPage() {
               key={post.id}
               className="flex flex-col gap-4 rounded-[20px] bg-card p-5 shadow-[0_22px_27px_rgba(0,0,0,0.5)] sm:flex-row"
             >
+              <Link
+                href={`/post/${post.id}`}
+                className="flex flex-col gap-4 sm:flex-row"
+                style={{ color: "inherit", textDecoration: "inherit" }}
+              >
+                <div className="h-40 w-full shrink-0 overflow-hidden rounded-xl bg-[#1d222d] sm:h-28 sm:w-44">
+                  {post.media_status === "processing" ? (
+                    <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
+                      <Loader2 className="h-4 w-4 animate-spin text-white" />
+                      медиа обрабатывается…
+                    </div>
+                  ) : post.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={post.image_url}
+                      alt={post.title}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
 
-              <div className="h-40 w-full shrink-0 overflow-hidden rounded-xl bg-[#1d222d] sm:h-28 sm:w-44">
-                {post.media_status === "processing" ? (
-                  <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin text-white" />
-                    медиа обрабатывается…
-                  </div>
-                ) : post.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={post.image_url}
-                    alt={post.title}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-
-                  </div>
-                )}
-              </div>
-
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="line-clamp-1 font-semibold">{post.title}</h2>
-                  <span className="text-xs text-muted-foreground">
-                    {post.author_name} · {timeAgo(post.created_at)}
-                  </span>
+                    </div>
+                  )}
                 </div>
-                <p className="line-clamp-3 text-sm text-muted-foreground">
-                  {post.content}
-                </p>
-                <div className="mt-auto flex gap-2">
-                  <Button
-                    size="sm"
-                    disabled={approve.isPending || post.media_status === "processing"}
-                    onClick={() => approve.mutate(post.id)}
-                    className="bg-[#ffffff] text-[#141722] hover:bg-[#f1f1f1]"
-                  >
-                    <Check className="h-4 w-4" />
-                    {post.media_status === "processing"
-                      ? "Медиа обрабатывается"
-                      : "Одобрить"}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setRejectPost(post);
-                      setDialogOpen(true);
-                    }}
-                    className="border border-destructive/40 text-destructive hover:bg-destructive/10"
-                  >
-                    <X className="h-4 w-4" /> Отклонить
-                  </Button>
+
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="line-clamp-1 font-semibold">{post.title}</h2>
+                    <span className="text-xs text-muted-foreground">
+                      {post.author_name} · {timeAgo(post.created_at)}
+                    </span>
+                  </div>
+                  <p className="line-clamp-3 text-sm text-muted-foreground">
+                    {post.content}
+                  </p>
+                  <div className="mt-auto flex gap-2">
+                    <Button
+                      size="sm"
+                      disabled={approve.isPending || post.media_status === "processing"}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        approve.mutate(post.id);
+                      }}
+                      className="bg-[#ffffff] text-[#141722] hover:bg-[#f1f1f1]"
+                    >
+                      <Check className="h-4 w-4" />
+                      {post.media_status === "processing"
+                        ? "Медиа обрабатывается"
+                        : "Одобрить"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setRejectPost(post);
+                        setDialogOpen(true);
+                      }}
+                      className="border border-destructive/40 text-destructive hover:bg-destructive/10"
+                    >
+                      <X className="h-4 w-4" /> Отклонить
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              </Link>
             </article>
           ))}
         </div>

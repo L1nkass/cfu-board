@@ -63,8 +63,9 @@ func (r *Repository) RemoveLike(ctx context.Context, postID, userID int) (int, e
 // pgx.ErrNoRows, если пост не найден. Пустые image_url/video_url из БД маппятся
 // в пустые строки.
 //
-// Модерация: неодобренные посты (pending/rejected) видит ТОЛЬКО их автор —
-// фильтр видимости зашит прямо в SQL (status='approved' OR автор=зритель).
+// Модерация: неодобренные посты (pending/rejected) видит только их автор и
+// любой администратор — фильтр видимости зашит прямо в SQL
+// (status='approved' OR автор=зритель OR зритель=администратор).
 func (r *Repository) GetPostWithLikes(ctx context.Context, postID, viewerID int) (*models.Post, error) {
 	query := `
 		SELECT p.id, p.author_id, u.username, COALESCE(u.avatar_url, ''),
@@ -77,7 +78,11 @@ func (r *Repository) GetPostWithLikes(ctx context.Context, postID, viewerID int)
 			p.created_at, p.updated_at
 		FROM posts p
 		JOIN users u ON u.id = p.author_id
-		WHERE p.id = $1 AND (p.status = 'approved' OR p.author_id = $2)
+		WHERE p.id = $1 AND (
+			p.status = 'approved'
+			OR p.author_id = $2
+			OR EXISTS (SELECT 1 FROM users ua WHERE ua.id = $2 AND ua.is_admin)
+		)
 		LIMIT 1`
 
 	var (

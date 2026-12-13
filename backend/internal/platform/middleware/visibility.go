@@ -32,8 +32,18 @@ func LoadVisiblePost(
 		return nil, false
 	}
 	if !post.IsVisibleToViewer(viewerID) {
-		RespondWithError(w, http.StatusNotFound, "Публикация не найдена")
-		return nil, false
+		// Администратор имеет право открыть публикацию любого статуса модерации
+		// (необходимо для раздела модерации).
+		isAdmin, err := repo.IsAdmin(ctx, viewerID)
+		if err != nil {
+			slog.Error("не удалось проверить права администратора", "user_id", viewerID, "error", err)
+			RespondWithError(w, http.StatusInternalServerError, "Ошибка сервера при проверке прав")
+			return nil, false
+		}
+		if !isAdmin {
+			RespondWithError(w, http.StatusNotFound, "Публикация не найдена")
+			return nil, false
+		}
 	}
 	return post, true
 }

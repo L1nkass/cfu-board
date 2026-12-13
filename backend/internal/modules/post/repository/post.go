@@ -86,6 +86,20 @@ func (r *Repository) GetPostByID(ctx context.Context, id int) (*models.Post, err
 	return &p, nil
 }
 
+// IsAdmin возвращает true, если пользователь с данным ID — администратор.
+// Если пользователя с таким ID нет — возвращает false без ошибки.
+func (r *Repository) IsAdmin(ctx context.Context, userID int) (bool, error) {
+	var isAdmin bool
+	err := r.pool.QueryRow(ctx, `SELECT is_admin FROM users WHERE id = $1`, userID).Scan(&isAdmin)
+	if err == pgx.ErrNoRows {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return isAdmin, nil
+}
+
 // DeletePostByID удаляет публикацию, только если она принадлежит указанному автору.
 // Условие авторства зашито в сам SQL-запрос, поэтому «чужой» пост удалить нельзя
 // даже при гонке запросов. Возвращает false, если подходящей записи не нашлось
