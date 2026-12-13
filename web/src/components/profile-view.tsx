@@ -186,7 +186,7 @@ export function ProfileView({
           </div>
           <div className="flex flex-col justify-center h-full min-w-0">
             <div className="inline-flex items-center gap-2">
-              <h2 className="text-[clamp(1.5rem,4vw,2.5rem)] leading-tight font-bold overflow-hidden whitespace-nowrap">
+              <h2 className="text-[clamp(1.2rem,3.5vw,2.2rem)] leading-tight font-bold">
                 {profile.username}
               </h2>
               {profile.is_admin ? (
