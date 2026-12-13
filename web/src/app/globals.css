@@ -364,7 +364,7 @@
 
 @keyframes profile-panel-slide-in-from-right {
   from {
-    transform: translateX(100%) scale(0.96);
+    transform: translateX(60%) scale(0.98);
     opacity: 0;
   }
   to {
@@ -375,7 +375,7 @@
 
 @keyframes profile-panel-slide-in-from-left {
   from {
-    transform: translateX(-100%) scale(0.96);
+    transform: translateX(-60%) scale(0.98);
     opacity: 0;
   }
   to {
@@ -386,19 +386,19 @@
 
 /* Начальное состояние: плашка скрыта за краем страницы. */
 .account-profile-panel-initial {
-  transform: translateX(100%) scale(0.96);
+  transform: translateX(60%) scale(0.98);
   opacity: 0;
 }
 
 .account-profile-panel-initial--from-left {
-  transform: translateX(-100%) scale(0.96);
+  transform: translateX(-60%) scale(0.98);
   opacity: 0;
 }
 
-/* Сама анимация: S-образная кривая, задерживает конечное состояние. */
+/* Сама анимация: S-образный график без баунса, быстрый вылет. */
 .account-profile-panel-animate {
-  animation-duration: 0.8s;
-  animation-timing-function: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   animation-fill-mode: forwards;
 }
 
