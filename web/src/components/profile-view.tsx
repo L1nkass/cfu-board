@@ -183,23 +183,17 @@ export function ProfileView({
                 {avatarButton}
               </div>
             )}
+            {profile.is_admin ? (
+              <AdminBadge className="absolute bottom-0 right-0 h-8 w-8" onClick={() => toast("Это аккаунт админа")} />
+            ) : profile.is_verified ? (
+              <VerifiedBadge className="absolute bottom-0 right-0 h-8 w-8" onClick={() => toast("Аккаунт подтверждён")} />
+            ) : null}
           </div>
           <div className="flex flex-col justify-center h-full min-w-0">
             <div className="flex items-center gap-2 min-w-0 w-full max-w-full">
               <h2 className="flex-1 min-w-0 text-[clamp(1rem,3vw,2rem)] leading-tight font-bold overflow-wrap-anywhere">
                 {profile.username}
               </h2>
-              {profile.is_admin ? (
-                <AdminBadge
-                  className="h-[clamp(2rem,2.3vw,2.8rem)] w-[clamp(2rem,2.3vw,2.8rem)]"
-                  onClick={() => toast("Это аккаунт админа")}
-                />
-              ) : profile.is_verified ? (
-                <VerifiedBadge
-                  className="h-[clamp(2rem,2.3vw,2.8rem)] w-[clamp(2rem,2.3vw,2.8rem)]"
-                  onClick={() => toast("Аккаунт подтверждён")}
-                />
-              ) : null}
             </div>
             <span className="mt-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
               {profile.is_verified ? "в сети" : "не подтверждён"}
