@@ -65,7 +65,7 @@ function CommentItem({
   });
 
   return (
-    <div className="flex gap-3">
+    <div className="flex gap-2">
       <Link
         href={`/user/${comment.author_id}`}
         aria-label={`Профиль ${comment.author_name}`}
@@ -93,7 +93,7 @@ function CommentItem({
         <p className="text-sm whitespace-pre-wrap break-words">
           {comment.content}
         </p>
-        <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
           <Button
             type="button"
             variant="ghost"

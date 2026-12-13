@@ -118,7 +118,7 @@ export function PostCard({ post, className }: PostCardProps) {
                 Отклонено
               </Badge>
             ) : (
-              <ul className="flex items-center gap-4 text-sm font-semibold text-post-muted">
+              <ul className="flex items-center gap-2 text-sm font-semibold text-post-muted">
                 {stats.map(({ icon: Icon, value, label }) => (
                   <li key={label} aria-label={label} className="flex items-center gap-1.5">
                     <Icon className="size-4.5 shrink-0" aria-hidden="true" />
