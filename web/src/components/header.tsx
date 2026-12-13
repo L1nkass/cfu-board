@@ -80,6 +80,19 @@ function ThemeToggle() {
 export function SiteHeader() {
   const { user, loading } = useAuth();
   const pathname = usePathname();
+  const isOwn = pathname === "/profile";
+  const [headerAnimating, setHeaderAnimating] = useState(false);
+
+  // Анимация правой группы шапки при заходе на свой аккаунт.
+  useEffect(() => {
+    if (!isOwn) return;
+
+    const timer = setTimeout(() => {
+      setHeaderAnimating(true);
+    }, 50);
+
+    return () => clearTimeout(timer);
+  }, [isOwn]);
 
   const { data: pendingCount } = useQuery({
     queryKey: qk.pendingCount,
@@ -123,7 +136,12 @@ export function SiteHeader() {
       </Link>
 
       {/* Навигация и профиль справа. */}
-      <div className="ml-auto flex items-center gap-2">
+      <div
+        className={`
+          ml-auto flex items-center gap-2
+          ${headerAnimating ? "header-right-animate" : "header-right-initial"}
+        `}
+      >
         {user?.is_admin && (
           <Link
             href="/admin"
