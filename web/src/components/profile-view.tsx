@@ -174,24 +174,37 @@ export function ProfileView({
           <div className="relative shrink-0">
             <Avatar className="account-profile-avatar h-[120px] w-[120px] border-4 border-[#323b4f]">
               <AvatarImage src={profile.avatar_url || undefined} alt={profile.username} />
-              <AvatarFallback className="bg-[#272e3e] text-4xl">
-                {profile.username.slice(0, 1).toUpperCase()}
-              </AvatarFallback>
+              {!profile.avatar_url && isOwn ? (
+                <div className="flex h-full w-full items-center justify-center">
+                  <button
+                    onClick={() => fileInput.current?.click()}
+                    disabled={uploading}
+                    aria-label="Добавить аватар"
+                    className="flex h-12 w-12 items-center justify-center rounded-full bg-[#272e3e] text-white shadow-lg ring-2 ring-background hover:bg-[#323b4f] transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                  >
+                    {uploading ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <Upload className="h-5 w-5" />
+                    )}
+                  </button>
+                </div>
+              ) : (
+                <AvatarFallback className="bg-[#272e3e] text-4xl">
+                  {profile.username.slice(0, 1).toUpperCase()}
+                </AvatarFallback>
+              )}
             </Avatar>
-            {isOwn && (
-              <div className="absolute bottom-0 right-0 mt-2">
-                {avatarButton}
-              </div>
-            )}
+
             {profile.is_admin ? (
-              <AdminBadge className="absolute bottom-0 right-0 h-8 w-8" onClick={() => toast("Это аккаунт админа")} />
+              <AdminBadge className="absolute bottom-0 left-0 h-8 w-8" onClick={() => toast("Это аккаунт админа")} />
             ) : profile.is_verified ? (
-              <VerifiedBadge className="absolute bottom-0 right-0 h-8 w-8" onClick={() => toast("Аккаунт подтверждён")} />
+              <VerifiedBadge className="absolute bottom-0 left-0 h-8 w-8" onClick={() => toast("Аккаунт подтверждён")} />
             ) : null}
           </div>
           <div className="flex flex-col justify-center h-full min-w-0">
-            <div className="flex items-center gap-2 min-w-0 w-full max-w-full">
-              <h2 className="flex-1 min-w-0 text-[clamp(1rem,3vw,2rem)] leading-tight font-bold overflow-wrap-anywhere">
+            <div className="flex items-center gap-4 min-w-0 w-full max-w-full">
+              <h2 className="flex-1 min-w-0 text-[clamp(1.25rem,4vw,2.25rem)] leading-tight font-bold overflow-wrap-anywhere">
                 {profile.username}
               </h2>
             </div>
