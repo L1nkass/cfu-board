@@ -93,7 +93,7 @@ export function PostCard({ post, className }: PostCardProps) {
 
         <div className="relative flex flex-col gap-3 pt-2.5 pr-6 pb-5.5 pl-5">
           <Avatar
-            className="absolute -top-[6cqw] left-5 size-[18cqw] min-size-15 rounded-full border-4 border-[#272e3e] bg-post-cover shadow-[0_0_0_3px_var(--post-card)]"
+            className="avatar-inset absolute -top-[6cqw] left-5 size-[18cqw] min-size-15 rounded-full border-4 border-[#272e3e] bg-post-cover shadow-[0_0_0_3px_var(--post-card)]"
           >
             {post.author_avatar ? (
               <AvatarImage src={post.author_avatar} alt={post.author_name} />

@@ -182,9 +182,9 @@ export function ProfileView({
             </Avatar>
 
             {profile.is_admin ? (
-              <AdminBadge className="absolute bottom-0 left-0 h-8 w-8" onClick={() => toast("Это аккаунт админа")} />
+              <AdminBadge className="absolute bottom-0 right-0 h-8 w-8" onClick={() => toast("Это аккаунт админа")} />
             ) : profile.is_verified ? (
-              <VerifiedBadge className="absolute bottom-0 left-0 h-8 w-8" onClick={() => toast("Аккаунт подтверждён")} />
+              <VerifiedBadge className="absolute bottom-0 right-0 h-8 w-8" onClick={() => toast("Аккаунт подтверждён")} />
             ) : null}
           </div>
           <div className="flex flex-col justify-center h-full min-w-0">

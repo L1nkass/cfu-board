@@ -156,7 +156,7 @@ export default function PostPage() {
                 aria-label={`Профиль ${post.author_name}`}
                 className="block shrink-0 rounded-full transition-transform hover:scale-105"
               >
-                <Avatar className="h-10 w-10 border-2 border-[#272e3e]">
+                <Avatar className="avatar-inset h-10 w-10 border-2 border-[#272e3e]">
                   <AvatarImage src={post.author_avatar || undefined} alt={post.author_name} />
                   <AvatarFallback className="bg-[#272e3e] text-sm">
                     {post.author_name.slice(0, 1).toUpperCase()}

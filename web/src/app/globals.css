@@ -300,7 +300,8 @@
   overflow-x: hidden;
 }
 
-.account-profile-avatar {
+.account-profile-avatar,
+.avatar-inset {
   box-shadow: inset 0 22px 27px rgba(0, 0, 0, 0.5);
 }
 
