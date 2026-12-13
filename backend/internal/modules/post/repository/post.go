@@ -189,20 +189,24 @@ const postsFeedSelect = `
 
 // ListPostsWithLikes возвращает ленту публикаций (новые сверху) с пагинацией
 // limit/offset. viewerID <= 0 — анонимный просмотр (liked_by_me всегда false).
-// Видимость: только одобренные посты, либо — для автора — его собственные
-// неодобренные (pending/rejected). Возвращает пустой (не nil) срез.
+// В общую ленту попадают только одобренные посты (status = approved). Посты на
+// модерации (pending) и отклонённые (rejected) не отображаются в общей ленте ни
+// для кого — даже их автор видит их только на странице своего аккаунта
+// (ListPostsByAuthorWithLikes). Возвращает пустой (не nil) срез.
 func (r *Repository) ListPostsWithLikes(ctx context.Context, viewerID, limit, offset int) ([]models.Post, error) {
 	return r.listPostsFeed(ctx, viewerID, limit, offset, -1)
 }
 
 // ListPostsByAuthorWithLikes возвращает публикации одного автора (новые сверху)
-// с пагинацией limit/offset. viewerID <= 0 — анонимный просмотр. Видимость та же:
-// прочие зрители видят только одобренные посты автора, сам автор — все свои.
+// с пагинацией limit/offset. viewerID <= 0 — анонимный просмотр. Видимость:
+// прочие зрители видят только одобренные посты автора, сам автор — все свои
+// (включая pending и rejected).
 func (r *Repository) ListPostsByAuthorWithLikes(ctx context.Context, viewerID, authorID, limit, offset int) ([]models.Post, error) {
 	return r.listPostsFeed(ctx, viewerID, limit, offset, authorID)
 }
 
-// listPostsFeed — общая реализация ленты; authorID < 0 — все авторы.
+// listPostsFeed — общая реализация ленты; authorID < 0 — все авторы (общая
+// лента), authorID >= 0 — публикации конкретного автора (страница аккаунта).
 func (r *Repository) listPostsFeed(ctx context.Context, viewerID, limit, offset, authorID int) ([]models.Post, error) {
 	query := postsFeedSelect
 	args := []any{viewerID}
@@ -211,9 +215,12 @@ func (r *Repository) listPostsFeed(ctx context.Context, viewerID, limit, offset,
 			ORDER BY p.created_at DESC, p.id DESC LIMIT $3 OFFSET $4`
 		args = append(args, authorID, limit, offset)
 	} else {
-		query += ` WHERE (p.status = 'approved' OR p.author_id = $1)
-			ORDER BY p.created_at DESC, p.id DESC LIMIT $2 OFFSET $3`
-		args = append(args, limit, offset)
+		// Общая лента: только одобренные посты. Посты на модерации
+		// (pending) и отклонённые (rejected) не попадают в общую ленту
+		// ни для кого — даже их автор видит их только на странице аккаунта.
+		query += ` WHERE p.status = $2
+			ORDER BY p.created_at DESC, p.id DESC LIMIT $3 OFFSET $4`
+		args = append(args, models.PostStatusApproved, limit, offset)
 	}
 
 	rows, err := r.pool.Query(ctx, query, args...)
