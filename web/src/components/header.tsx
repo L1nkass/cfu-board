@@ -185,10 +185,12 @@ export function SiteHeader() {
           (user ? (
             <Link
               href="/profile"
-              className="ml-1 cursor-pointer relative rounded-full border-4 border-[#272e3e] bg-secondary outline-none transition-transform hover:scale-105"
+              className={`ml-1 cursor-pointer relative rounded-full border-4 border-[#272e3e] bg-secondary outline-none transition-transform hover:scale-105 ${
+                headerAnimating ? "header-avatar-fade" : ""
+              }`}
               aria-label="Профиль"
             >
-              <Avatar className={`h-[52px] w-[52px] ${headerAnimating ? "header-avatar-fade" : ""}`}>
+              <Avatar className="h-[52px] w-[52px]">
                 <AvatarImage
                   src={user.avatar_url || undefined}
                   alt={user.username}
