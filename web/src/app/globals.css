@@ -357,6 +357,31 @@
 }
 
 /* ============================================================
+   Анимация появления кнопки добавления поста — вылет сверху вниз.
+   Только изменение положения (translateY), без масштаба и прозрачности.
+   ============================================================ */
+
+@keyframes add-post-button-slide-in-from-top {
+  from {
+    transform: translateY(-120%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.add-post-button-initial {
+  transform: translateY(-120%);
+}
+
+.add-post-button-animate {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-fill-mode: forwards;
+  animation-name: add-post-button-slide-in-from-top;
+}
+
+/* ============================================================
    Анимация появления плашки профиля — выезд из-за края экрана.
    Свой аккаунт: справа налево. Чужой аккаунт: слева направо.
    S-образный график скорости (cubic-bezier).
