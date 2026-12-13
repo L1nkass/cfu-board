@@ -143,7 +143,7 @@ func (r *Repository) CountPostsByAuthor(ctx context.Context, authorID, viewerID 
 // только approved, автор — все свои посты).
 func (r *Repository) CountLikesByAuthor(ctx context.Context, authorID, viewerID int) (int, error) {
 	query := `
-		SELECT COUNT(pl.id)
+		SELECT COUNT(pl.post_id)
 		FROM posts p
 		LEFT JOIN post_likes pl ON pl.post_id = p.id
 		WHERE p.author_id = $1 AND (p.status = 'approved' OR p.author_id = $2)`
