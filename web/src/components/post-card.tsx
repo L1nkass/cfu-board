@@ -108,17 +108,16 @@ export function PostCard({ post, className }: PostCardProps) {
             {post.title}
           </h2>
 
-          <div className="flex items-center justify-between gap-3 pl-[20cqw]">
-            <p className="truncate text-sm leading-relaxed font-semibold text-post-muted">
-              {post.author_name} · <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
-            </p>
-
-            {post.status === "rejected" ? (
-              <Badge variant="destructive" className="ml-2">
-                Отклонено
-              </Badge>
-            ) : (
-              <ul className="flex items-center gap-2 text-sm font-semibold text-post-muted">
+          <p className="truncate text-sm leading-relaxed font-semibold text-post-muted pl-[20cqw]">
+            {post.author_name} · <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
+          </p>
+          {post.status === "rejected" ? (
+            <Badge variant="destructive" className="pl-[20cqw] mt-0.5">
+              Отклонено
+            </Badge>
+          ) : (
+            <div className="flex items-center gap-2 text-sm font-semibold text-post-muted pl-[20cqw] mt-0.5">
+              <ul className="flex items-center gap-2">
                 {stats.map(({ icon: Icon, value, label }) => (
                   <li key={label} aria-label={label} className="flex items-center gap-1.5">
                     <Icon className="size-4.5 shrink-0" aria-hidden="true" />
@@ -126,8 +125,8 @@ export function PostCard({ post, className }: PostCardProps) {
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </article>
 

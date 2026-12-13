@@ -93,7 +93,7 @@ function CommentItem({
         <p className="text-sm whitespace-pre-wrap break-words">
           {comment.content}
         </p>
-        <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+        <div className="mt-0.5 flex items-center gap-1 pl-0 text-xs text-muted-foreground">
           <Button
             type="button"
             variant="ghost"
