@@ -187,9 +187,10 @@ export default function AdminPage() {
               key={post.id}
               className="flex flex-col gap-4 rounded-[20px] bg-card p-5 shadow-[0_22px_27px_rgba(0,0,0,0.5)] sm:flex-row"
             >
+              {/* Кликабельная часть: картинка + название — открывает пост */}
               <Link
                 href={`/post/${post.id}`}
-                className="flex flex-col gap-4 sm:flex-row"
+                className="flex flex-col gap-4"
                 style={{ color: "inherit", textDecoration: "inherit" }}
               >
                 <div className="h-40 w-full shrink-0 overflow-hidden rounded-xl bg-[#1d222d] sm:h-28 sm:w-44">
@@ -219,39 +220,43 @@ export default function AdminPage() {
                       {post.author_name} · {timeAgo(post.created_at)}
                     </span>
                   </div>
-                  <p className="line-clamp-3 text-sm text-muted-foreground">
-                    {post.content}
-                  </p>
-                  <div className="mt-auto flex gap-2">
-                    <Button
-                      size="sm"
-                      disabled={approve.isPending || post.media_status === "processing"}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        approve.mutate(post.id);
-                      }}
-                      className="bg-[#ffffff] text-[#141722] hover:bg-[#f1f1f1]"
-                    >
-                      <Check className="h-4 w-4" />
-                      {post.media_status === "processing"
-                        ? "Медиа обрабатывается"
-                        : "Одобрить"}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setRejectPost(post);
-                        setDialogOpen(true);
-                      }}
-                      className="border border-destructive/40 text-destructive hover:bg-destructive/10"
-                    >
-                      <X className="h-4 w-4" /> Отклонить
-                    </Button>
-                  </div>
                 </div>
               </Link>
+
+              {/* Некликабельная часть: описание + кнопки модерации */}
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <p className="line-clamp-3 text-sm text-muted-foreground">
+                  {post.content}
+                </p>
+                <div className="mt-auto flex gap-2">
+                  <Button
+                    size="sm"
+                    disabled={approve.isPending || post.media_status === "processing"}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      approve.mutate(post.id);
+                    }}
+                    className="bg-[#ffffff] text-[#141722] hover:bg-[#f1f1f1]"
+                  >
+                    <Check className="h-4 w-4" />
+                    {post.media_status === "processing"
+                      ? "Медиа обрабатывается"
+                      : "Одобрить"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setRejectPost(post);
+                      setDialogOpen(true);
+                    }}
+                    className="border border-destructive/40 text-destructive hover:bg-destructive/10"
+                  >
+                    <X className="h-4 w-4" /> Отклонить
+                  </Button>
+                </div>
+              </div>
             </article>
           ))}
         </div>
