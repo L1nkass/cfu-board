@@ -189,10 +189,11 @@ const postsFeedSelect = `
 
 // ListPostsWithLikes возвращает ленту публикаций (новые сверху) с пагинацией
 // limit/offset. viewerID <= 0 — анонимный просмотр (liked_by_me всегда false).
-// В общую ленту попадают только одобренные посты (status = approved). Посты на
-// модерации (pending) и отклонённые (rejected) не отображаются в общей ленте ни
-// для кого — даже их автор видит их только на странице своего аккаунта
-// (ListPostsByAuthorWithLikes). Возвращает пустой (не nil) срез.
+// В общую ленту попадают одобренные посты всех авторов, плюс собственные посты
+// на модерации (pending) для авторизованного зрителя. Отклонённые (rejected)
+// посты в общую ленту не попадают ни для кого — даже их автор видит их только
+// на странице своего аккаунта (ListPostsByAuthorWithLikes). Возвращает пустой
+// (не nil) срез.
 func (r *Repository) ListPostsWithLikes(ctx context.Context, viewerID, limit, offset int) ([]models.Post, error) {
 	return r.listPostsFeed(ctx, viewerID, limit, offset, -1)
 }
@@ -215,12 +216,14 @@ func (r *Repository) listPostsFeed(ctx context.Context, viewerID, limit, offset,
 			ORDER BY p.created_at DESC, p.id DESC LIMIT $3 OFFSET $4`
 		args = append(args, authorID, limit, offset)
 	} else {
-		// Общая лента: только одобренные посты. Посты на модерации
-		// (pending) и отклонённые (rejected) не попадают в общую ленту
-		// ни для кого — даже их автор видит их только на странице аккаунта.
-		query += ` WHERE p.status = $2
-			ORDER BY p.created_at DESC, p.id DESC LIMIT $3 OFFSET $4`
-		args = append(args, models.PostStatusApproved, limit, offset)
+		// Общая лента: одобренные посты всех авторов, плюс собственные
+		// посты на модерации (pending) для авторизованного зрителя.
+		// Отклонённые (rejected) посты в общую ленту не попадают ни для
+		// кого — даже их автор видит их только на странице аккаунта.
+		// $1 — viewerID (0 — аноним, тогда своих pending не подтянет).
+		query += ` WHERE (p.status = 'approved' OR (p.author_id = $1 AND p.status = 'pending'))
+			ORDER BY p.created_at DESC, p.id DESC LIMIT $2 OFFSET $3`
+		args = append(args, limit, offset)
 	}
 
 	rows, err := r.pool.Query(ctx, query, args...)

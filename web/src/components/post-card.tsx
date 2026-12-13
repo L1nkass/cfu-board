@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Eye, Heart, MessageSquare, Play } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { timeAgo } from "@/lib/format";
 import type { Post } from "@/lib/types";
@@ -112,14 +113,20 @@ export function PostCard({ post, className }: PostCardProps) {
               {post.author_name} · <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
             </p>
 
-            <ul className="flex items-center gap-4 text-sm font-semibold text-post-muted">
-              {stats.map(({ icon: Icon, value, label }) => (
-                <li key={label} aria-label={label} className="flex items-center gap-1.5">
-                  <Icon className="size-4.5 shrink-0" aria-hidden="true" />
-                  <span aria-hidden="true">{value}</span>
-                </li>
-              ))}
-            </ul>
+            {post.status === "rejected" ? (
+              <Badge variant="destructive" className="ml-2">
+                Отклонено
+              </Badge>
+            ) : (
+              <ul className="flex items-center gap-4 text-sm font-semibold text-post-muted">
+                {stats.map(({ icon: Icon, value, label }) => (
+                  <li key={label} aria-label={label} className="flex items-center gap-1.5">
+                    <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+                    <span aria-hidden="true">{value}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </article>
