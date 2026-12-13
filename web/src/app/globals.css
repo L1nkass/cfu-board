@@ -165,7 +165,11 @@
   }
   html {
     overflow-x: clip;
-    overflow-y: hidden;
+    /* Скрываем ползунок скроллбара, оставляя возможность скроллиться */
+    scrollbar-width: none; /* Firefox */
+  }
+  html::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Edge */
   }
 
   body {
