@@ -408,6 +408,23 @@
   animation-name: header-right-slide-out;
 }
 
+/* Затухание аватара ближе к концу анимации шапки. */
+@keyframes header-avatar-fade-out {
+  0%, 70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.header-avatar-fade {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-fill-mode: forwards;
+  animation-name: header-avatar-fade-out;
+}
+
 /* ============================================================
    Анимация появления плашки профиля — выезд из-за края экрана.
    Свой аккаунт: справа налево. Чужой аккаунт: слева направо.

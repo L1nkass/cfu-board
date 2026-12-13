@@ -80,12 +80,18 @@ function ThemeToggle() {
 export function SiteHeader() {
   const { user, loading } = useAuth();
   const pathname = usePathname();
-  const isOwn = pathname === "/profile";
+  const isOwn = !!user && pathname === "/profile";
   const [headerAnimating, setHeaderAnimating] = useState(false);
 
-  // Анимация правой группы шапки при заходе на свой аккаунт.
+  // Анимация правой группы шапки только при входе в свой аккаунт.
   useEffect(() => {
-    if (!isOwn) return;
+    if (!isOwn) {
+      setHeaderAnimating(false);
+      return;
+    }
+
+    // Сброс, чтобы анимация перепроигрывалась при повторном заходе.
+    setHeaderAnimating(false);
 
     const timer = setTimeout(() => {
       setHeaderAnimating(true);
@@ -139,7 +145,8 @@ export function SiteHeader() {
       <div
         className={`
           ml-auto flex items-center gap-2
-          ${headerAnimating ? "header-right-animate" : "header-right-initial"}
+          ${isOwn && !headerAnimating ? "header-right-initial" : ""}
+          ${isOwn && headerAnimating ? "header-right-animate" : ""}
         `}
       >
         {user?.is_admin && (
@@ -181,7 +188,7 @@ export function SiteHeader() {
               className="ml-1 cursor-pointer relative rounded-full border-4 border-[#272e3e] bg-secondary outline-none transition-transform hover:scale-105"
               aria-label="Профиль"
             >
-              <Avatar className="h-[52px] w-[52px]">
+              <Avatar className={`h-[52px] w-[52px] ${headerAnimating ? "header-avatar-fade" : ""}`}>
                 <AvatarImage
                   src={user.avatar_url || undefined}
                   alt={user.username}
