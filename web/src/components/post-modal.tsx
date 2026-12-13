@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Loader2, MessageSquare, Trash2, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import {
@@ -46,6 +47,7 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
   });
 
   const { user } = useAuth();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [views, setViews] = useState<number | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -82,8 +84,12 @@ export function PostModal({ postId, open, onClose }: PostModalProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: qk.feed });
       void queryClient.invalidateQueries({ queryKey: qk.post(postId) });
+      if (post) {
+        void queryClient.invalidateQueries({ queryKey: qk.userPosts(post.author_id) });
+      }
       onClose();
       toast.success("Публикация удалена");
+      router.refresh();
     },
     onError: (e) => toast.error(e.message),
   });
