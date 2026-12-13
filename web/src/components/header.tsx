@@ -5,10 +5,16 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Users } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { fetchPendingCount, fetchRejectedPostsCount, qk } from "@/lib/queries";
+import {
+  fetchPendingCount,
+  fetchRejectedPostsCount,
+  fetchOnlineUsers,
+  qk,
+} from "@/lib/queries";
 
 type Theme = "dark" | "light";
 
@@ -89,6 +95,12 @@ export function SiteHeader() {
     refetchOnWindowFocus: true,
   });
 
+  const { data: onlineUsers } = useQuery({
+    queryKey: qk.online,
+    queryFn: fetchOnlineUsers,
+    refetchInterval: 30_000,
+  });
+
   const rejected = rejectedCount?.count ?? 0;
 
   const navLink = (href: string, label: string) => (
@@ -131,6 +143,17 @@ export function SiteHeader() {
             )}
           </Link>
         )}
+
+        {/* Зелёный счётчик онлайна (слева от луны). */}
+        <span
+          className="flex shrink-0 items-center gap-1.5 px-2 py-1 rounded-full bg-[#22c55e] text-[#141722] text-xs font-bold shadow-[0_0_12px_rgba(34,197,94,0.45)]"
+          aria-label={`Сейчас на сайте: ${onlineUsers?.length ?? 0} человек`}
+          title={`Сейчас на сайте: ${onlineUsers?.length ?? 0} человек`}
+        >
+          <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
+          {onlineUsers?.length ?? 0}
+        </span>
+
         <ThemeToggle />
 
         {!loading &&
