@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Upload, Loader2, Heart, Eye } from "lucide-react";
 import { toast } from "sonner";
@@ -62,6 +62,16 @@ export function ProfileView({
   const [changingEmail, setChangingEmail] = useState(false);
   const [newEmail, setNewEmail] = useState(profile.email ?? "");
   const fileInput = useRef<HTMLInputElement>(null);
+  const [panelAnimating, setPanelAnimating] = useState(false);
+
+  // Анимация выезда плашки профиля из-за края страницы запускается один раз при монтировании.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPanelAnimating(true);
+    }, 50);
+
+    return () => clearTimeout(timer);
+  }, []);
 
   const resend = async () => {
     const email = resendEmail.trim();
@@ -154,7 +164,17 @@ export function ProfileView({
 
   return (
     <main className={`account-profile-layout relative z-10 ${!isOwn ? "account-profile-layout--mirrored" : ""}`}>
-      <aside className="account-profile-panel text-center" aria-label="Панель профиля">
+      <aside
+  className={`
+    account-profile-panel text-center
+    ${panelAnimating ? '' : isOwn ? 'account-profile-panel-initial' : 'account-profile-panel-initial--from-left'}
+    ${panelAnimating
+      ? `account-profile-panel-animate ${isOwn ? 'account-profile-panel-animate--from-right' : 'account-profile-panel-animate--from-left'}`
+      : ''
+    }
+  `}
+  aria-label="Панель профиля"
+>
         <div className="flex items-center justify-center gap-4 mb-6">
           <div className="relative shrink-0">
             <Avatar className="account-profile-avatar h-[120px] w-[120px] border-4 border-[#323b4f]">

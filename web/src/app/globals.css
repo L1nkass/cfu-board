@@ -355,3 +355,57 @@
 .account-profile-layout--mirrored .account-profile-feed {
   margin-left: 25%;
 }
+
+/* ============================================================
+   Анимация появления плашки профиля — выезд из-за края экрана.
+   Свой аккаунт: справа налево. Чужой аккаунт: слева направо.
+   S-образный график скорости (cubic-bezier).
+   ============================================================ */
+
+@keyframes profile-panel-slide-in-from-right {
+  from {
+    transform: translateX(100%) scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes profile-panel-slide-in-from-left {
+  from {
+    transform: translateX(-100%) scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* Начальное состояние: плашка скрыта за краем страницы. */
+.account-profile-panel-initial {
+  transform: translateX(100%) scale(0.96);
+  opacity: 0;
+}
+
+.account-profile-panel-initial--from-left {
+  transform: translateX(-100%) scale(0.96);
+  opacity: 0;
+}
+
+/* Сама анимация: S-образная кривая, задерживает конечное состояние. */
+.account-profile-panel-animate {
+  animation-duration: 0.8s;
+  animation-timing-function: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  animation-fill-mode: forwards;
+}
+
+.account-profile-panel-animate--from-right {
+  animation-name: profile-panel-slide-in-from-right;
+}
+
+.account-profile-panel-animate--from-left {
+  animation-name: profile-panel-slide-in-from-left;
+}
