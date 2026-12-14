@@ -425,6 +425,40 @@
   animation-name: header-avatar-fade-out;
 }
 
+/* Обратная анимация шапки при уходе со своей страницы: возвращение на место. */
+@keyframes header-right-slide-back {
+  0% {
+    transform: translateX(68px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.header-right-animate-back {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-fill-mode: forwards;
+  animation-name: header-right-slide-back;
+}
+
+/* Возврат непрозрачности аватара при уходе со своей страницы. */
+@keyframes header-avatar-fade-in {
+  0%, 30% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.header-avatar-fade-in {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-fill-mode: forwards;
+  animation-name: header-avatar-fade-in;
+}
+
 /* ============================================================
    Анимация появления плашки профиля — выезд из-за края экрана.
    Свой аккаунт: справа налево. Чужой аккаунт: слева направо.
