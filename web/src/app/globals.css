@@ -512,3 +512,33 @@
 .account-profile-panel-animate--from-left {
   animation-name: profile-panel-slide-in-from-left;
 }
+
+/* ============================================================
+   Анимация появления карточек постов на ленте — выезд снизу вверх
+   при заходе на страницу с постами. Каждая карточка появляется со
+   своей небольшой задержкой, поэтому лента выезжает последовательно
+   волной сверху вниз. Только translateY + opacity.
+   ============================================================ */
+
+@keyframes post-card-slide-in-from-bottom {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.post-card-initial {
+  transform: translateY(30px);
+  opacity: 0;
+}
+
+.post-card-animate {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-fill-mode: forwards;
+  animation-name: post-card-slide-in-from-bottom;
+}

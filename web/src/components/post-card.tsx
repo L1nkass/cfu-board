@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Eye, Heart, MessageSquare, Play } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,8 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 export type PostCardProps = {
   post: Post;
   className?: string;
+  /** Задержка старта анимации Appearance (в секундах), задаётся из PostGrid. */
+  animationDelay?: number;
 };
 
 /**
@@ -19,8 +21,9 @@ export type PostCardProps = {
  * При клике открывает всплывающее окно PostModal вместо перехода на /post/:id,
  * чтобы лента оставалась на фоне.
  */
-export function PostCard({ post, className }: PostCardProps) {
+export function PostCard({ post, className, animationDelay = 0 }: PostCardProps) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [animating, setAnimating] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const playVideo = () => {
@@ -31,6 +34,15 @@ export function PostCard({ post, className }: PostCardProps) {
   const pauseVideo = () => {
     videoRef.current?.pause();
   };
+
+  // Анимация появления карточки поста — выезд снизу вверх при заходе на ленту.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setAnimating(true);
+    }, animationDelay * 1000);
+
+    return () => clearTimeout(timer);
+  }, [animationDelay]);
 
   const stats = [
     { icon: Eye, value: post.views_count, label: `${post.views_count} просмотров` },
@@ -49,6 +61,7 @@ export function PostCard({ post, className }: PostCardProps) {
         onMouseLeave={pauseVideo}
         className={cn(
           "cursor-pointer [container-type:inline-size] @container w-full overflow-hidden rounded-[20px] border-4 border-[#272e3e] bg-card shadow-[0_20px_40px_-20px_rgb(0_0_0/0.6)] transition-transform duration-200 hover:-translate-y-0.5",
+          animating ? "post-card-animate" : "post-card-initial",
           className,
         )}
       >

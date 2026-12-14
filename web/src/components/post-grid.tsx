@@ -86,8 +86,12 @@ export function PostGrid({
   return (
     <div className="flex flex-col items-center gap-8">
       <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {posts.map((post) => (
-          <PostCard key={post.id} post={post} />
+        {posts.map((post, index) => (
+          <PostCard
+            key={post.id}
+            post={post}
+            animationDelay={index * 0.08}
+          />
         ))}
       </div>
       {hasNextPage && (
