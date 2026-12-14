@@ -156,7 +156,7 @@ export function SiteHeader() {
           ml-auto flex items-center gap-2
           ${isOwn && !headerAnimating && !headerReturning ? "header-right-initial" : ""}
           ${isOwn && headerAnimating ? "header-right-animate" : ""}
-          {!isOwn && headerReturning ? "header-right-animate-back" : ""}
+          ${headerReturning ? "header-right-animate-back" : ""}
         `}
       >
         {user?.is_admin && (
@@ -196,7 +196,7 @@ export function SiteHeader() {
             <Link
               href="/profile"
               className={`ml-1 cursor-pointer relative rounded-full border-4 border-[#272e3e] bg-secondary outline-none transition-transform hover:scale-105 ${
-                headerAnimating ? "header-avatar-fade" : ""
+                headerAnimating ? "header-avatar-fade" : headerReturning ? "header-avatar-fade-in" : ""
               }`}
               aria-label="Профиль"
             >
