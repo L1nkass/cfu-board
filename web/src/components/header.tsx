@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Users } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import {
   fetchPendingCount,
@@ -32,6 +33,10 @@ function ThemeToggle() {
     setTheme(next);
     localStorage.setItem("cfu_theme", next);
     document.documentElement.classList.toggle("dark", next === "dark");
+
+    if (next === "light") {
+      toast.info("Светлая тема ещё в разработке");
+    }
   };
 
   return (
