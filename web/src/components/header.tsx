@@ -30,13 +30,15 @@ function ThemeToggle() {
 
   const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    localStorage.setItem("cfu_theme", next);
-    document.documentElement.classList.toggle("dark", next === "dark");
 
     if (next === "light") {
       toast.info("Светлая тема ещё в разработке");
+      return;
     }
+
+    setTheme(next);
+    localStorage.setItem("cfu_theme", next);
+    document.documentElement.classList.toggle("dark", next === "dark");
   };
 
   return (
