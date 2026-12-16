@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Upload, Loader2, Heart, Eye } from "lucide-react";
+import { Upload, Loader2, Heart, Eye, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { formatCompact } from "@/lib/format";
+import { formatCompact, formatDate } from "@/lib/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +63,7 @@ export function ProfileView({
   const [newEmail, setNewEmail] = useState(profile.email ?? "");
   const fileInput = useRef<HTMLInputElement>(null);
   const [panelAnimating, setPanelAnimating] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Анимация выезда плашки профиля из-за края страницы запускается один раз при монтировании.
   useEffect(() => {
@@ -208,10 +209,19 @@ export function ProfileView({
             ) : null}
           </div>
           <div className="flex flex-col justify-center h-full min-w-0">
-            <div className="flex items-center gap-4 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
               <h2 className="flex-1 min-w-0 text-[clamp(1.25rem,4vw,2.25rem)] leading-tight font-bold overflow-wrap-anywhere">
                 {profile.username}
               </h2>
+              {isOwn && (
+                <button
+                  onClick={() => setSettingsOpen(!settingsOpen)}
+                  aria-label={settingsOpen ? "Свернуть настройки" : "Развернуть настройки"}
+                  className={`settings-gear shrink-0 p-1 rounded text-muted-foreground hover:text-white hover:bg-white/10 transition-all ${settingsOpen ? "settings-gear--rotated" : ""}`}
+                >
+                  <Settings className="h-4 w-4" />
+                </button>
+              )}
             </div>
             <span className="mt-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
               {profile.is_verified ? "в сети" : "не подтверждён"}
@@ -236,24 +246,35 @@ export function ProfileView({
             )}
 
             {isOwn && (
-              <div className="mt-4 pt-4 border-t border-[#323b4f] flex flex-col gap-2">
-                <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                  Сменить email
-                </span>
-                <Input
-                  type="email"
-                  placeholder="Новый email"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  className="w-full text-sm"
-                />
-                <Button
-                  onClick={handleChangeEmail}
-                  disabled={changingEmail}
-                  className="w-full bg-white text-[#141722] hover:bg-[#f1f1f1] disabled:opacity-60 disabled:pointer-events-none"
-                >
-                  {changingEmail ? "Смена…" : "Сменить email"}
-                </Button>
+              <div className={`settings-panel ${settingsOpen ? "settings-panel--open" : "settings-panel--closed"}`}>
+                <div className="mt-4 pt-4 border-t border-[#323b4f] flex flex-col gap-2">
+                  <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                    Сменить email
+                  </span>
+                  <Input
+                    type="email"
+                    placeholder="Новый email"
+                    value={newEmail}
+                    onChange={(e) => setNewEmail(e.target.value)}
+                    className="w-full text-sm"
+                  />
+                  <Button
+                    onClick={handleChangeEmail}
+                    disabled={changingEmail}
+                    className="w-full bg-white text-[#141722] hover:bg-[#f1f1f1] disabled:opacity-60 disabled:pointer-events-none"
+                  >
+                    {changingEmail ? "Смена…" : "Сменить email"}
+                  </Button>
+                </div>
+
+                <div className="mt-3 flex flex-col gap-1">
+                  <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                    Аккаунт создан
+                  </span>
+                  <span className="text-sm">
+                    {profile.created_at ? formatDate(profile.created_at) : "дата не указана"}
+                  </span>
+                </div>
               </div>
             )}
           </div>

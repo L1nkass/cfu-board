@@ -542,3 +542,37 @@
   animation-fill-mode: forwards;
   animation-name: post-card-slide-in-from-bottom;
 }
+
+
+/* ============================================================
+   Настройки аккаунта — плавное выезжающее меню (Состояние 2).
+   Анимация через max-height + opacity, чтобы нижняя часть
+   карточки (счётчики, кнопка ВЫЙТИ) сдвигалась плавно.
+   ============================================================ */
+
+.settings-panel {
+  overflow: hidden;
+  transition: max-height 0.35s ease, opacity 0.35s ease;
+}
+
+.settings-panel--closed {
+  max-height: 0;
+  opacity: 0;
+}
+
+.settings-panel--open {
+  max-height: 700px;
+  opacity: 1;
+}
+
+/* Иконка шестерёнки рядом с никнеймом */
+.settings-gear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s ease;
+}
+
+.settings-gear--rotated {
+  transform: rotate(90deg);
+}
